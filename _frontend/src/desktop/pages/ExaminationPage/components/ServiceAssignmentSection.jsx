@@ -39,7 +39,7 @@ export default function ServiceAssignmentSection({
                   value={line.serviceId}
                   disabled={!examEditable}
                   onChange={(e) =>
-                    handleServiceChange(index, e.target.value)
+                    onServiceChange(index, e.target.value)
                   }
                 >
                   <option value="">-- Chọn dịch vụ --</option>
