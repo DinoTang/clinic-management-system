@@ -3,7 +3,11 @@ package com.clinic.management._billing;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import com.clinic.management._billing.vnpay.VNPayService;
+import jakarta.servlet.http.HttpServletRequest;
+
 import java.util.List;
+import java.util.Map;
 
 /**
  * Billing API — theo _backend/docs/api/api-contract.md:
@@ -22,10 +26,12 @@ public class BillingController {
 
     private final BillingService billingService;
     private final InvoiceRepository invoiceRepository;
+    private final VNPayService vnPayService;
 
-    public BillingController(BillingService billingService, InvoiceRepository invoiceRepository) {
+    public BillingController(BillingService billingService, InvoiceRepository invoiceRepository, VNPayService vnPayService) {
         this.billingService = billingService;
         this.invoiceRepository = invoiceRepository;
+        this.vnPayService = vnPayService;
     }
 
     @GetMapping("/billing/unpaid")
@@ -36,7 +42,12 @@ public class BillingController {
     @GetMapping({"/billing/invoices", "/invoices"})
     public List<Invoice> listInvoices(@RequestParam(required = false) String status) {
         if (status != null && !status.isBlank()) {
-            return invoiceRepository.findByPaymentStatusAndDeletedFalseOrderByCreatedAtDesc(status);
+            String dbStatus = "DaThanhToan".equalsIgnoreCase(status) || "PAID".equalsIgnoreCase(status)
+                    ? "DaThanhToan"
+                    : ("ChuaThanhToan".equalsIgnoreCase(status) || "UNPAID".equalsIgnoreCase(status)
+                    ? "ChuaThanhToan"
+                    : status);
+            return invoiceRepository.findByPaymentStatusAndDeletedFalseOrderByCreatedAtDesc(dbStatus);
         }
         return invoiceRepository.findByDeletedFalseOrderByCreatedAtDesc();
     }
@@ -59,5 +70,74 @@ public class BillingController {
     @PostMapping("/invoices")
     public ResponseEntity<Invoice> create(@RequestBody InvoiceCreateRequest request) {
         return ResponseEntity.ok(billingService.create(request));
+    }
+
+    /**
+     * Tạo URL thanh toán VNPAY Sandbox cho hóa đơn.
+     */
+    @GetMapping({"/billing/vnpay/create-url", "/vnpay/create-url"})
+    public ResponseEntity<Map<String, String>> createVNPayUrl(
+            @RequestParam String invoiceId,
+            @RequestParam(required = false) String returnUrl,
+            HttpServletRequest request
+    ) {
+        Invoice invoice = billingService.findById(invoiceId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy hóa đơn " + invoiceId));
+        long amount = invoice.getTotal().longValue();
+        String clientIp = request.getHeader("X-Forwarded-For");
+        if (clientIp == null || clientIp.isBlank()) {
+            clientIp = request.getRemoteAddr();
+        }
+        String paymentUrl = vnPayService.createPaymentUrl(invoice.getId(), amount, returnUrl, clientIp);
+        return ResponseEntity.ok(Map.of(
+                "invoiceId", invoice.getId(),
+                "amount", String.valueOf(amount),
+                "paymentUrl", paymentUrl
+        ));
+    }
+
+    /**
+     * Xác minh kết quả trả về từ VNPAY Sandbox (IPN / Return callback).
+     */
+    @GetMapping({"/billing/vnpay/return", "/vnpay/return"})
+    public ResponseEntity<Map<String, Object>> verifyVNPayReturn(@RequestParam Map<String, String> allParams) {
+        boolean valid = vnPayService.verifyReturn(allParams);
+        String responseCode = allParams.get("vnp_ResponseCode");
+        String txnRef = allParams.get("vnp_TxnRef");
+        String invoiceId = (txnRef != null && txnRef.contains("_")) ? txnRef.substring(0, txnRef.indexOf('_')) : txnRef;
+
+        if (!valid) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "Chữ ký VNPAY không hợp lệ (Invalid Checksum)"
+            ));
+        }
+
+        if ("00".equals(responseCode)) {
+            // Tự động thanh toán hóa đơn nếu chưa thanh toán
+            if (invoiceId != null) {
+                billingService.findById(invoiceId).ifPresent(inv -> {
+                    if ("ChuaThanhToan".equals(inv.getPaymentStatus())) {
+                        PaymentRequest pr = new PaymentRequest();
+                        pr.setMethod("VNPAY");
+                        pr.setAmountGiven(inv.getTotal());
+                        pr.setStaffId(inv.getStaffId());
+                        billingService.pay(inv, pr);
+                    }
+                });
+            }
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "invoiceId", invoiceId != null ? invoiceId : "",
+                    "message", "Thanh toán VNPAY Sandbox thành công"
+            ));
+        }
+
+        return ResponseEntity.ok(Map.of(
+                "success", false,
+                "invoiceId", invoiceId != null ? invoiceId : "",
+                "responseCode", responseCode != null ? responseCode : "",
+                "message", "Giao dịch VNPAY không thành công (mã phản hồi: " + responseCode + ")"
+        ));
     }
 }

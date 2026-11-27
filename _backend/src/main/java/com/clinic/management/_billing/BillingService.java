@@ -62,7 +62,7 @@ public class BillingService {
     }
 
     public List<Invoice> listUnpaid() {
-        return invoiceRepository.findByPaymentStatusAndDeletedFalseOrderByCreatedAtDesc(STATUS_UNPAID);
+        return invoiceRepository.findUnpaid();
     }
 
     public Optional<Invoice> findById(String id) {
@@ -267,26 +267,26 @@ public class BillingService {
     private String normalizeMethod(String method) {
         if (method == null || method.isBlank()) {
             throw new IllegalArgumentException(
-                    "BR-058: Phương thức thanh toán không được để trống. Chỉ chấp nhận CASH, BANK_TRANSFER, VNPAY, MOMO, CARD.");
+                    "BR-058: Phương thức thanh toán không được để trống. Chỉ chấp nhận CASH hoặc VNPAY.");
         }
         switch (method.trim().toUpperCase()) {
             case "CASH":
             case "TIENMAT":
                 return "TienMat";
+            case "VNPAY":
+            case "VNPAY_SANDBOX":
+            case "VNPAY-QR":
+                return "VNPAY";
             case "BANK_TRANSFER":
             case "CHUYENKHOAN":
                 return "ChuyenKhoan";
-            case "VNPAY":
-                return "VNPAY";
-            case "MOMO":
-                return "MOMO";
             case "CARD":
             case "THE":
                 return "The";
             default:
                 throw new IllegalArgumentException(
                         "BR-058: Phương thức thanh toán không hợp lệ: " + method
-                                + ". Chỉ chấp nhận CASH, BANK_TRANSFER, VNPAY, MOMO, CARD.");
+                                + ". Chỉ chấp nhận CASH hoặc VNPAY.");
         }
     }
 

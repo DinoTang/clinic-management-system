@@ -10,7 +10,11 @@ import {
   PATIENT_API,
   RECEPTION_API,
 } from "./billingConstants.js";
-import { formatVnd, removeVietnameseTones } from "./billingUtils.js";
+import { formatVnd } from "./billingUtils.js";
+import {
+  generateVNPaySandboxUrl,
+  VNPAY_TEST_CARD,
+} from "./vnpayHelper.js";
 
 export function useBilling() {
   const auth = useAuth();
@@ -48,24 +52,17 @@ export function useBilling() {
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [patientMeta, setPatientMeta] = useState(null);
 
-  // State thanh toán
-  const [paymentMethod, setPaymentMethod] = useState("CASH"); // CASH | VNPAY | MOMO | BANK_TRANSFER | CARD
+  // State phương thức thanh toán: Chỉ hỗ trợ CASH (Tiền mặt) và VNPAY (VNPAY Sandbox)
+  const [paymentMethod, setPaymentMethod] = useState("CASH"); // CASH | VNPAY
   const [amountGiven, setAmountGiven] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [momoQrMode, setMomoQrMode] = useState("app"); // "app" | "vietqr"
 
-  // Cấu hình thông tin nhận tiền viện phí (MoMo / VietQR) - lưu tạm vào localStorage để dễ đổi số
-  const [clinicConfig, setClinicConfig] = useState(() => {
-    try {
-      const saved = localStorage.getItem("clinic_payment_config");
-      if (saved) {
-        return { ...CLINIC_CONFIG, ...JSON.parse(saved) };
-      }
-    } catch (e) {
-      console.warn("Failed to parse saved clinic config:", e);
-    }
-    return CLINIC_CONFIG;
-  });
+  // State URL thanh toán VNPAY Sandbox
+  const [vnpayPaymentUrl, setVnpayPaymentUrl] = useState("");
+  const [loadingVnpayUrl, setLoadingVnpayUrl] = useState(false);
+
+  // Cấu hình phòng khám
+  const [clinicConfig] = useState(CLINIC_CONFIG);
 
   // State lập hóa đơn nhanh
   const [quickRecordId, setQuickRecordId] = useState("");
@@ -175,7 +172,85 @@ export function useBilling() {
     }
   };
 
-  // 3. Lập hóa đơn nhanh cho bệnh án vừa khám
+  // 3. Tự động sinh URL thanh toán VNPAY Sandbox khi chọn hóa đơn
+  useEffect(() => {
+    let isCancelled = false;
+    if (!selectedInvoice || selectedInvoice.paymentStatus === "DaThanhToan") {
+      queueMicrotask(() => {
+        if (!isCancelled) setVnpayPaymentUrl("");
+      });
+      return;
+    }
+
+    axios
+      .get(`/api/billing/vnpay/create-url?invoiceId=${selectedInvoice.id}`)
+      .then((res) => {
+        if (!isCancelled && res.data?.paymentUrl) {
+          setVnpayPaymentUrl(res.data.paymentUrl);
+        }
+      })
+      .catch(() => {
+        // Fallback sinh tại client qua Web Crypto
+        generateVNPaySandboxUrl(selectedInvoice).then((url) => {
+          if (!isCancelled) setVnpayPaymentUrl(url);
+        });
+      })
+      .finally(() => {
+        if (!isCancelled) setLoadingVnpayUrl(false);
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [selectedInvoice]);
+
+  // 4. Mở cổng thanh toán VNPAY Sandbox trong tab mới
+  const openVnpaySandbox = () => {
+    if (!vnpayPaymentUrl) {
+      Swal.fire({
+        icon: "warning",
+        title: "Chưa sẵn sàng",
+        text: "Đang khởi tạo đường dẫn VNPAY Sandbox, vui lòng thử lại sau 1 giây.",
+      });
+      return;
+    }
+    window.open(vnpayPaymentUrl, "_blank", "noopener,noreferrer");
+  };
+
+  // 5. Kiểm tra kết quả trả về từ VNPAY Sandbox (nếu có redirect về URL)
+  useEffect(() => {
+    const search = window.location.search;
+    if (!search) return;
+
+    const params = new URLSearchParams(search);
+    const responseCode = params.get("vnp_ResponseCode");
+    const txnRef = params.get("vnp_TxnRef");
+
+    if (responseCode) {
+      const invoiceId = txnRef && txnRef.includes("_") ? txnRef.split("_")[0] : txnRef;
+      if (responseCode === "00") {
+        Swal.fire({
+          icon: "success",
+          title: "VNPAY Sandbox: Thanh toán thành công!",
+          text: `Giao dịch VNPAY cho hóa đơn ${invoiceId || ""} đã được thực hiện thành công.`,
+          timer: 3000,
+        });
+        queueMicrotask(() => {
+          fetchInvoices();
+        });
+      } else {
+        Swal.fire({
+          icon: "info",
+          title: "VNPAY Sandbox: Chưa hoàn tất",
+          text: `Mã phản hồi từ VNPAY: ${responseCode}`,
+        });
+      }
+      // Dọn dẹp query param trên thanh URL để tránh alert lại khi F5
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, [fetchInvoices]);
+
+  // 6. Lập hóa đơn nhanh cho bệnh án vừa khám
   const handleQuickCreate = async (e) => {
     e.preventDefault();
     if (!currentStaffId) {
@@ -224,13 +299,13 @@ export function useBilling() {
     }
   };
 
-  // 4. Tính toán tiền thối lại cho Tiền mặt
+  // 7. Tính toán tiền thối lại cho Tiền mặt
   const totalAmount = Number(selectedInvoice?.total) || 0;
   const numGiven = Number(amountGiven) || 0;
   const changeAmount = numGiven >= totalAmount ? numGiven - totalAmount : 0;
   const isCashInsufficient = paymentMethod === "CASH" && numGiven < totalAmount;
 
-  // 5. Xử lý thanh toán
+  // 8. Xử lý thanh toán
   const handlePayment = async () => {
     if (!selectedInvoice) return;
     if (!currentStaffId) {
@@ -267,14 +342,8 @@ export function useBilling() {
           <p><b>Tổng tiền:</b> <span style="color: #0f766e; font-size: 16px; font-weight: 700;">${formatVnd(totalAmount)}</span></p>
           <p><b>Phương thức:</b> ${
             paymentMethod === "VNPAY"
-              ? "VNPAY-QR"
-              : paymentMethod === "MOMO"
-                ? "Ví MoMo"
-                : paymentMethod === "BANK_TRANSFER"
-                  ? "Chuyển khoản (VietQR)"
-                  : paymentMethod === "CARD"
-                    ? "Quẹt thẻ POS"
-                    : "Tiền mặt"
+              ? "VNPAY Sandbox (Cổng thanh toán điện tử)"
+              : "Tiền mặt"
           }</p>
         </div>
       `,
@@ -290,38 +359,23 @@ export function useBilling() {
     setIsSubmitting(true);
     try {
       const payload = {
-        method: paymentMethod,
+        method: paymentMethod === "VNPAY" ? "VNPAY" : "CASH",
         amountGiven: paymentMethod === "CASH" ? numGiven : totalAmount,
         staffId: currentStaffId,
       };
 
-      let res;
-      try {
-        res = await axios.put(
-          `${INVOICE_API}/${selectedInvoice.id}/payment`,
-          payload,
-        );
-      } catch (err) {
-        if (
-          (paymentMethod === "VNPAY" || paymentMethod === "MOMO") &&
-          err.response?.status === 400 &&
-          String(err.response?.data?.message || "").includes("BR-058")
-        ) {
-          // Tự động tương thích với backend cũ nếu chưa khởi động lại
-          res = await axios.put(
-            `${INVOICE_API}/${selectedInvoice.id}/payment`,
-            { ...payload, method: "ChuyenKhoan" },
-          );
-        } else {
-          throw err;
-        }
-      }
+      const res = await axios.put(
+        `${INVOICE_API}/${selectedInvoice.id}/payment`,
+        payload,
+      );
       const updatedInvoice = res.data;
 
       Swal.fire({
         icon: "success",
         title: "Thanh toán thành công!",
-        text: `Hóa đơn ${updatedInvoice.id} đã hoàn tất thanh toán.`,
+        text: `Hóa đơn ${updatedInvoice.id} đã hoàn tất thanh toán (${
+          paymentMethod === "VNPAY" ? "VNPAY Sandbox" : "Tiền mặt"
+        }).`,
         timer: 1600,
         showConfirmButton: false,
       });
@@ -355,107 +409,7 @@ export function useBilling() {
     }
   };
 
-  // Modal chỉnh sửa thông tin thanh toán MoMo & VietQR (lưu tạm localStorage)
-  const handleEditPaymentConfig = async () => {
-    const result = await Swal.fire({
-      title: "Cấu hình Ví MoMo & Chuyển khoản",
-      html: `
-        <div style="text-align: left; font-size: 13px; display: flex; flex-direction: column; gap: 10px; margin-top: 8px;">
-          <div style="background: #fdf2f8; border: 1px solid #fbcfe8; padding: 10px; border-radius: 8px; color: #831843; font-size: 12px; line-height: 1.45;">
-            <b>Lưu ý MoMo:</b> Khi quét mà app MoMo báo <i>"Bạn đang chuyển đến ví chưa xác thực"</i> là do số điện thoại này chưa hoàn thành định danh CCCD (eKYC) trên MoMo. Bạn hãy nhập <b>Số MoMo đã xác thực CCCD</b> tại đây để quét chuyển tiền ngay.
-          </div>
-          <div>
-            <label style="font-weight: 600; display: block; margin-bottom: 3px; color: #a50064;">Số điện thoại MoMo nhận tiền:</label>
-            <input id="swal-momo-phone" class="swal2-input" style="width: 100%; margin: 0; box-sizing: border-box; font-size: 14px; height: 38px;" placeholder="Ví dụ: 0912345678" value="${clinicConfig.momoPhone || ""}" />
-          </div>
-          <div>
-            <label style="font-weight: 600; display: block; margin-bottom: 3px; color: #a50064;">Tên chủ Ví MoMo:</label>
-            <input id="swal-momo-owner" class="swal2-input" style="width: 100%; margin: 0; box-sizing: border-box; font-size: 14px; height: 38px;" placeholder="Ví dụ: VO GIA HUY" value="${clinicConfig.momoOwnerName || ""}" />
-          </div>
-          <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 4px 0;" />
-          <div>
-            <label style="font-weight: 600; display: block; margin-bottom: 3px; color: #1e3a8a;">Số tài khoản Ngân hàng (VietQR):</label>
-            <input id="swal-bank-acc" class="swal2-input" style="width: 100%; margin: 0; box-sizing: border-box; font-size: 14px; height: 38px;" placeholder="Ví dụ: 9704..." value="${clinicConfig.bankAccount || ""}" />
-          </div>
-          <div>
-            <label style="font-weight: 600; display: block; margin-bottom: 3px; color: #1e3a8a;">Tên chủ tài khoản Ngân hàng:</label>
-            <input id="swal-bank-owner" class="swal2-input" style="width: 100%; margin: 0; box-sizing: border-box; font-size: 14px; height: 38px;" placeholder="Ví dụ: VO GIA HUY" value="${clinicConfig.bankOwnerName || ""}" />
-          </div>
-        </div>
-      `,
-      focusConfirm: false,
-      showCancelButton: true,
-      showDenyButton: true,
-      confirmButtonText: "Lưu cấu hình",
-      denyButtonText: "Đặt lại mặc định",
-      cancelButtonText: "Hủy",
-      confirmButtonColor: "#a50064",
-      denyButtonColor: "#64748b",
-      preConfirm: () => {
-        const momoPhone = (
-          document.getElementById("swal-momo-phone")?.value || ""
-        ).trim();
-        const momoOwner = (
-          document.getElementById("swal-momo-owner")?.value || ""
-        ).trim();
-        const bankAccount = (
-          document.getElementById("swal-bank-acc")?.value || ""
-        ).trim();
-        const bankOwner = (
-          document.getElementById("swal-bank-owner")?.value || ""
-        ).trim();
-        if (!momoPhone) {
-          Swal.showValidationMessage("Vui lòng nhập số điện thoại MoMo!");
-          return false;
-        }
-        return {
-          momoPhone,
-          momoOwnerName: momoOwner || "CHU VI MOMO",
-          bankAccount: bankAccount || clinicConfig.bankAccount,
-          bankOwnerName: bankOwner || clinicConfig.bankOwnerName,
-        };
-      },
-    });
-
-    if (result.isDenied) {
-      setClinicConfig(CLINIC_CONFIG);
-      try {
-        localStorage.removeItem("clinic_payment_config");
-      } catch (err) {
-        console.error(err);
-      }
-      Swal.fire({
-        icon: "info",
-        title: "Đã khôi phục mặc định!",
-        timer: 1400,
-        showConfirmButton: false,
-      });
-      return;
-    }
-
-    if (result.isConfirmed && result.value) {
-      const formValues = result.value;
-      const updated = {
-        ...clinicConfig,
-        ...formValues,
-      };
-      setClinicConfig(updated);
-      try {
-        localStorage.setItem("clinic_payment_config", JSON.stringify(updated));
-      } catch (err) {
-        console.error("Failed to save clinic config:", err);
-      }
-      Swal.fire({
-        icon: "success",
-        title: "Đã cập nhật thông tin nhận tiền!",
-        text: `Mã QR MoMo & VietQR đã được làm mới tức thì.`,
-        timer: 1600,
-        showConfirmButton: false,
-      });
-    }
-  };
-
-  // 6. Lọc hóa đơn theo tìm kiếm
+  // 9. Lọc hóa đơn theo tìm kiếm
   const filteredInvoices = useMemo(() => {
     return invoices.filter((item) => {
       const q = searchTerm.trim().toLowerCase();
@@ -478,52 +432,6 @@ export function useBilling() {
   const unpaidCount = useMemo(() => {
     return invoices.filter((i) => i.paymentStatus !== "DaThanhToan").length;
   }, [invoices]);
-
-  // Chuỗi QR Code cho VNPay, MoMo và VietQR
-  const vnpayQrPayload = useMemo(() => {
-    if (!selectedInvoice) return "";
-    return `vnpay://pay?merchant=MEDIGO_CLINIC&invoice=${selectedInvoice.id}&amount=${selectedInvoice.total}&desc=Thanh+toan+vien+phi+${selectedInvoice.id}`;
-  }, [selectedInvoice]);
-
-  const cleanMomoPhone = useMemo(
-    () =>
-      String(clinicConfig.momoPhone || "")
-        .replace(/\s+/g, "")
-        .trim(),
-    [clinicConfig.momoPhone],
-  );
-  const cleanMomoOwner = useMemo(
-    () => removeVietnameseTones(clinicConfig.momoOwnerName || "VO GIA HUY"),
-    [clinicConfig.momoOwnerName],
-  );
-
-  // Chuỗi QR chuẩn nội bộ Ví MoMo (P2P Wallet-to-Wallet)
-  const momoNativeQrPayload = useMemo(() => {
-    if (!selectedInvoice) return "";
-    const amount = Math.round(Number(selectedInvoice.total) || 0);
-    const note = `MOMO ${selectedInvoice.id}`;
-    return `2|99|${cleanMomoPhone}|${cleanMomoOwner}||0|0|${amount}|${note}|transfer_myqr`;
-  }, [selectedInvoice, cleanMomoPhone, cleanMomoOwner]);
-
-  // Chuỗi QR VietQR Napas 24/7 (quét từ App Ngân hàng vào MoMo)
-  const momoVietQrPayload = useMemo(() => {
-    if (!selectedInvoice) return "";
-    const amount = Math.round(Number(selectedInvoice.total) || 0);
-    return `https://img.vietqr.io/image/971025-${cleanMomoPhone}-compact2.png?amount=${amount}&addInfo=MOMO%20${selectedInvoice.id}&accountName=${encodeURIComponent(cleanMomoOwner)}`;
-  }, [selectedInvoice, cleanMomoPhone, cleanMomoOwner]);
-
-  const vietQrPayload = useMemo(() => {
-    if (!selectedInvoice) return "";
-    const cleanBankOwner = removeVietnameseTones(
-      clinicConfig.bankOwnerName || "VOGIAHUY",
-    );
-    return `https://img.vietqr.io/image/${clinicConfig.bankCode}-${clinicConfig.bankAccount}-compact2.png?amount=${selectedInvoice.total}&addInfo=MEDIGO%20${selectedInvoice.id}&accountName=${encodeURIComponent(cleanBankOwner)}`;
-  }, [
-    selectedInvoice,
-    clinicConfig.bankCode,
-    clinicConfig.bankAccount,
-    clinicConfig.bankOwnerName,
-  ]);
 
   return {
     loggedInStaffId,
@@ -561,17 +469,12 @@ export function useBilling() {
     changeAmount,
     isCashInsufficient,
     handlePayment,
-    // Cấu hình thanh toán
+    // Cấu hình & VNPAY Sandbox
     clinicConfig,
-    momoQrMode,
-    setMomoQrMode,
-    handleEditPaymentConfig,
-    // QR Payloads
-    vnpayQrPayload,
-    momoNativeQrPayload,
-    momoVietQrPayload,
-    vietQrPayload,
-    cleanMomoOwner,
+    vnpayPaymentUrl,
+    loadingVnpayUrl,
+    openVnpaySandbox,
+    vnpayTestCard: VNPAY_TEST_CARD,
     // Modal in biên lai
     receiptInvoice,
     setReceiptInvoice,

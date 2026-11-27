@@ -1,4 +1,3 @@
-import React from "react";
 import "../../styles/billing.css";
 import "../../styles/desktop-schedule.css";
 import { useBilling } from "./useBilling.js";
@@ -44,17 +43,11 @@ function BillingPage() {
     changeAmount,
     isCashInsufficient,
     handlePayment,
-    // Cấu hình thanh toán
+    // Cấu hình & VNPAY Sandbox
     clinicConfig,
-    momoQrMode,
-    setMomoQrMode,
-    handleEditPaymentConfig,
-    // QR Payloads
-    vnpayQrPayload,
-    momoNativeQrPayload,
-    momoVietQrPayload,
-    vietQrPayload,
-    cleanMomoOwner,
+    vnpayPaymentUrl,
+    loadingVnpayUrl,
+    openVnpaySandbox,
     // Modal in biên lai
     receiptInvoice,
     setReceiptInvoice,
@@ -154,15 +147,9 @@ function BillingPage() {
               setAmountGiven={setAmountGiven}
               isCashInsufficient={isCashInsufficient}
               changeAmount={changeAmount}
-              vnpayQrPayload={vnpayQrPayload}
-              momoQrMode={momoQrMode}
-              setMomoQrMode={setMomoQrMode}
-              momoNativeQrPayload={momoNativeQrPayload}
-              momoVietQrPayload={momoVietQrPayload}
-              cleanMomoOwner={cleanMomoOwner}
-              vietQrPayload={vietQrPayload}
-              clinicConfig={clinicConfig}
-              onEditPaymentConfig={handleEditPaymentConfig}
+              vnpayPaymentUrl={vnpayPaymentUrl}
+              loadingVnpayUrl={loadingVnpayUrl}
+              openVnpaySandbox={openVnpaySandbox}
               isSubmitting={isSubmitting}
               onPayment={handlePayment}
               onOpenReceipt={() =>

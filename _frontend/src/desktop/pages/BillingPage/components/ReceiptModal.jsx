@@ -1,4 +1,3 @@
-import React from "react";
 import { formatVnd, numberToVietnameseWords } from "../billingUtils.js";
 
 export default function ReceiptModal({
@@ -127,14 +126,10 @@ export default function ReceiptModal({
             <div className="receipt-total-row" style={{ marginTop: "4px" }}>
               <span>Phương thức thanh toán:</span>
               <b>
-                {receiptInvoice.paymentMethod === "VNPAY"
-                  ? "VNPAY-QR"
-                  : receiptInvoice.paymentMethod === "MOMO"
-                    ? "Ví MoMo"
-                    : receiptInvoice.paymentMethod === "ChuyenKhoan" ||
-                        receiptInvoice.paymentMethod === "BANK_TRANSFER"
-                      ? "Chuyển khoản (VietQR)"
-                      : "Tiền mặt"}
+                {receiptInvoice.paymentMethod === "VNPAY" ||
+                receiptInvoice.paymentMethod === "VNPAY Sandbox"
+                  ? "VNPAY Sandbox"
+                  : "Tiền mặt"}
               </b>
             </div>
           </div>

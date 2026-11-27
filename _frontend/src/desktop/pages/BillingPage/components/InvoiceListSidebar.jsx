@@ -1,4 +1,3 @@
-import React from "react";
 import { formatVnd } from "../billingUtils.js";
 
 export default function InvoiceListSidebar({
