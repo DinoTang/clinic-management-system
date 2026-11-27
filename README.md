@@ -33,6 +33,9 @@ Installers are written to `_frontend/release/` and
 they do not create an Android APK. Release files and `node_modules` are generated
 locally and must not be committed.
 
+**App Android MediGo (APK cho bệnh nhân):** xem hướng dẫn build và chạy song song
+với desktop tại [README-ANDROID.md](README-ANDROID.md).
+
 ## Desktop workspaces and login
 
 The desktop app has separate workspaces for administrators, doctors, and staff.

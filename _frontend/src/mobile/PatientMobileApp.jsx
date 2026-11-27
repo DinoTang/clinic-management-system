@@ -2,6 +2,8 @@ import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { getAppointments } from "./services/patientApi";
+import { signOutGoogleNative } from "./services/nativeGoogleAuth";
+import { isAndroidApp } from "../config/serverConfig";
 import "./PatientMobileApp.css";
 import "./PatientWorkspace.css";
 import Avatar from "./components/Avatar";
@@ -205,10 +207,47 @@ function App() {
 
   const requestLogout = () => setShowLogoutConfirmation(true);
 
+  // Nút Back của Android: đóng hộp thoại / quay về Trang chủ trước, ở Trang chủ thì thoát app.
+  const backStateRef = useRef({ currentPage, showLogoutConfirmation });
+  useEffect(() => {
+    backStateRef.current = { currentPage, showLogoutConfirmation };
+  }, [currentPage, showLogoutConfirmation]);
+
+  useEffect(() => {
+    if (!isAndroidApp()) return undefined;
+
+    let handle;
+    let disposed = false;
+
+    import("@capacitor/app").then(({ App: CapacitorApp }) =>
+      CapacitorApp.addListener("backButton", () => {
+        const state = backStateRef.current;
+        if (Swal.isVisible()) {
+          Swal.close();
+        } else if (state.showLogoutConfirmation) {
+          setShowLogoutConfirmation(false);
+        } else if (state.currentPage !== "home" && state.currentPage !== "auth") {
+          setCurrentPage("home");
+        } else {
+          CapacitorApp.exitApp();
+        }
+      }),
+    ).then((listener) => {
+      if (disposed) listener.remove();
+      else handle = listener;
+    });
+
+    return () => {
+      disposed = true;
+      handle?.remove();
+    };
+  }, []);
+
   const confirmLogout = () => {
     localStorage.removeItem("clinic-patient-session");
     sessionStorage.removeItem("clinic-patient-session");
     delete axios.defaults.headers.common.Authorization;
+    signOutGoogleNative();
     setShowLogoutConfirmation(false);
     setPatientProfile(null);
     setCurrentPage("auth");

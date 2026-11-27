@@ -13,7 +13,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/doctor-schedules")
-@CrossOrigin(origins = "http://localhost:5173")
 public class DoctorScheduleController {
 
     private final IRoomQuery roomQueryService;

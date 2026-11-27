@@ -1,7 +1,14 @@
 import axios from "axios";
 import { useRef, useState } from "react";
 import appIcon from "../../assets/IconApp.png";
+import IconGG from "../../assets/icon_gg.png";
+import { hasServerUrl, isAndroidApp, isNativeApp } from "../../config/serverConfig";
 import ButtonLoginGoogle from "../../pages/login/components/ButtonLoginGoogle";
+import ServerSettings from "../components/ServerSettings";
+import {
+  describeGoogleError,
+  signInWithGoogleNative,
+} from "../services/nativeGoogleAuth";
 import "./AuthPage.css";
 
 const initialRegistration = {
@@ -97,7 +104,61 @@ function AuthPage({ onLoginSuccess }) {
   const [loginPassword, setLoginPassword] = useState("");
   const [loginCredentialsInvalid, setLoginCredentialsInvalid] = useState(false);
   const [showForgotPasswordHelp, setShowForgotPasswordHelp] = useState(false);
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const phoneInputRef = useRef(null);
+  const nativeApp = isNativeApp();
+  const useNativeGoogle = isAndroidApp();
+
+  const completeLogin = (data) => {
+    const patient = {
+      patientId: data.patientId,
+      fullName: data.user.fullName,
+      role: data.user.role,
+      phone: data.user.phone,
+      email: data.user.email,
+    };
+    const authSession = { token: data.token, patient };
+    const session = JSON.stringify(authSession);
+
+    if (rememberLogin) {
+      localStorage.setItem("clinic-patient-session", session);
+      sessionStorage.removeItem("clinic-patient-session");
+    } else {
+      sessionStorage.setItem("clinic-patient-session", session);
+      localStorage.removeItem("clinic-patient-session");
+    }
+
+    onLoginSuccess(authSession);
+  };
+
+  const ensureServerConfigured = () => {
+    if (hasServerUrl()) return true;
+    setLoginCredentialsInvalid(false);
+    setMessage("Hãy nhập Địa chỉ máy chủ (nút ở góc trên) trước khi tiếp tục.");
+    return false;
+  };
+
+  const handleNativeGoogleLogin = async () => {
+    setMessage("");
+    setLoginCredentialsInvalid(false);
+    if (!ensureServerConfigured()) return;
+
+    setIsGoogleSubmitting(true);
+    try {
+      const data = await signInWithGoogleNative();
+      const role = data?.user?.role;
+      if (role !== "PATIENT" || !data.token || !data.patientId) {
+        setMessage("Tài khoản Google này không phải tài khoản bệnh nhân.");
+        return;
+      }
+      completeLogin(data);
+    } catch (error) {
+      const text = describeGoogleError(error);
+      if (text) setMessage(text);
+    } finally {
+      setIsGoogleSubmitting(false);
+    }
+  };
 
   const isRegistering = mode === "register";
 
@@ -120,6 +181,8 @@ function AuthPage({ onLoginSuccess }) {
       setMessage("Mật khẩu xác nhận chưa khớp.");
       return;
     }
+
+    if (!ensureServerConfigured()) return;
 
     setIsSubmitting(true);
 
@@ -146,25 +209,7 @@ function AuthPage({ onLoginSuccess }) {
           },
         );
 
-        const patient = {
-          patientId: data.patientId,
-          fullName: data.user.fullName,
-          role: data.user.role,
-          phone: data.user.phone,
-          email: data.user.email,
-        };
-        const authSession = { token: data.token, patient };
-        const session = JSON.stringify(authSession);
-
-        if (rememberLogin) {
-          localStorage.setItem("clinic-patient-session", session);
-          sessionStorage.removeItem("clinic-patient-session");
-        } else {
-          sessionStorage.setItem("clinic-patient-session", session);
-          localStorage.removeItem("clinic-patient-session");
-        }
-
-        onLoginSuccess(authSession);
+        completeLogin(data);
       }
     } catch (error) {
       const responseData = error.response?.data;
@@ -280,6 +325,8 @@ function AuthPage({ onLoginSuccess }) {
   return (
     <main className={`auth-page${isRegistering ? " is-registering" : ""}`}>
       <div className="auth-content">
+        {nativeApp && <ServerSettings onSaved={() => setMessage("")} />}
+
         {isRegistering && (
           <button
             aria-label="Quay lại đăng nhập"
@@ -464,7 +511,19 @@ function AuthPage({ onLoginSuccess }) {
 
         {!isRegistering && (
           <div className="auth-google-login">
-            <ButtonLoginGoogle />
+            {useNativeGoogle ? (
+              <button
+                className="flex flex-row items-center gap-2 !p-3 border rounded-[1rem] font-bold justify-center cursor-pointer"
+                disabled={isGoogleSubmitting}
+                onClick={handleNativeGoogleLogin}
+                type="button"
+              >
+                <img src={IconGG} alt="" className="w-[2rem] h-[2rem]" />
+                {isGoogleSubmitting ? "Đang đăng nhập..." : "Đăng nhập với Google"}
+              </button>
+            ) : (
+              <ButtonLoginGoogle />
+            )}
           </div>
         )}
 
