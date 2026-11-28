@@ -37,6 +37,7 @@ function DataToolbar({ status, setStatus, search, setSearch }) {
           <option value="EXAMINED">{APPOINTMENT_STATUS.EXAMINED}</option>
           <option value="COMPLETED">{APPOINTMENT_STATUS.COMPLETED}</option>
           <option value="CANCELLED">{APPOINTMENT_STATUS.CANCELLED}</option>
+          <option value="NO_SHOW">{APPOINTMENT_STATUS.NO_SHOW}</option>
         </select>
       </label>
     </div>

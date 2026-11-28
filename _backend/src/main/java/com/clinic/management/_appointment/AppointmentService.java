@@ -19,4 +19,6 @@ public interface AppointmentService {
     Appointment createAppointment(Appointment appointment);
     Appointment updateAppointment(String id, Appointment appointment);
     void deleteAppointment(String id);
+    int expireOverdueAppointments();
+    boolean expireIfOverdue(Appointment appointment);
 }

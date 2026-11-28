@@ -22,6 +22,10 @@ const STATUS_STYLES = {
     wrapper: "bg-[#fef3f2] text-[#b42318]",
     dot: "bg-[#f04438]",
   },
+  NO_SHOW: {
+    wrapper: "bg-[#f2f4f7] text-[#475467]",
+    dot: "bg-[#667085]",
+  },
 };
 
 const getStatusBadgeStyle = (status) => {

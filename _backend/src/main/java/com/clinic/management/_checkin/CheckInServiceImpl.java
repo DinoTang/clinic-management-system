@@ -2,6 +2,7 @@ package com.clinic.management._checkin;
 
 import com.clinic.management._appointment.Appointment;
 import com.clinic.management._appointment.AppointmentRepository;
+import com.clinic.management._appointment.AppointmentService;
 import com.clinic.management._checkin.dto.CheckInScanRequest;
 import com.clinic.management._checkin.dto.CheckInScanResult;
 import com.clinic.management._doctor.repositories.DoctorRepository;
@@ -33,6 +34,7 @@ public class CheckInServiceImpl implements CheckInService {
 
     private final CheckInLogRepository checkInLogRepository;
     private final AppointmentRepository appointmentRepository;
+    private final AppointmentService appointmentService;
     private final PatientRepository patientRepository;
     private final DoctorRepository doctorRepository;
     private final DoctorScheduleRepository scheduleRepository;
@@ -61,7 +63,17 @@ public class CheckInServiceImpl implements CheckInService {
         }
 
         log.setPatientId(appointment.getPatientId());
+        if (appointmentService.expireIfOverdue(appointment)) {
+            return saveFailure(log, CheckInLog.RESULT_EXPIRED,
+                    "Lịch hẹn " + code + " đã quá khung giờ khám, hệ thống đã chuyển sang trạng thái Không đến.");
+        }
+
         AppointmentStatus currentStatus = appointment.getStatus();
+
+        if (currentStatus == AppointmentStatus.NO_SHOW) {
+            return saveFailure(log, CheckInLog.RESULT_EXPIRED,
+                    "Lịch hẹn " + code + " đã quá giờ khám (Không đến), không thể tiếp đón.");
+        }
 
         if (currentStatus == AppointmentStatus.CANCELLED) {
             return saveFailure(log, CheckInLog.RESULT_CANCELLED,

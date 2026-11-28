@@ -34,6 +34,11 @@ public class AppointmentStatusConverter implements AttributeConverter<Appointmen
             case "ĐÃ HỦY":
             case "ĐÃ HUỶ":
                 return AppointmentStatus.CANCELLED;
+            case "KHONGDEN":
+            case "KHÔNG ĐẾN":
+            case "QUAHAN":
+            case "QUÁ HẠN":
+                return AppointmentStatus.NO_SHOW;
             default:
                 break;
         }

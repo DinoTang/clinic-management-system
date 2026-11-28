@@ -27,6 +27,7 @@ export const APPOINTMENT_STATUS = Object.freeze({
   EXAMINED: 'Đã khám',
   COMPLETED: 'Hoàn tất',
   CANCELLED: 'Đã hủy',
+  NO_SHOW: 'Không đến',
 });
 
 export const SERVICE_CATALOG_STATUS = Object.freeze({

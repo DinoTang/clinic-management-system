@@ -5,7 +5,8 @@ public enum AppointmentStatus {
     ARRIVED("Đã đến"),
     EXAMINED("Đã khám"),
     COMPLETED("Hoàn tất"),
-    CANCELLED("Đã hủy")
+    CANCELLED("Đã hủy"),
+    NO_SHOW("Không đến")
     ;
 
     private final String description;

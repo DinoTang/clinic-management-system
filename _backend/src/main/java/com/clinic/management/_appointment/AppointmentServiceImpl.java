@@ -1,18 +1,24 @@
 package com.clinic.management._appointment;
 
 import com.clinic.management._patient.PatientRepository;
+import com.clinic.management._reception.Reception;
+import com.clinic.management._reception.ReceptionRepository;
 import com.clinic.management._schedule.DoctorSchedule;
 import com.clinic.management._schedule.DoctorScheduleRepository;
 import com.clinic.management.common.enums.AppointmentStatus;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 @Service
@@ -22,6 +28,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final AppointmentRepository appointmentRepository;
     private final DoctorScheduleRepository scheduleRepository;
     private final PatientRepository patientRepository;
+    private final ReceptionRepository receptionRepository;
 
     private synchronized String generateNextAppointmentId() {
         String latestId = appointmentRepository.findLatestAppointmentId();
@@ -37,11 +44,13 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     public List<Appointment> getAllAppointments() {
+        expireOverdueAppointments();
         return appointmentRepository.findByDeletedFalse();
     }
 
     @Override
     public Page<Appointment> findAll(int page, int size, AppointmentStatus status, String search) {
+        expireOverdueAppointments();
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 
         return appointmentRepository.findAll((root, query, cb) -> cb.and(
@@ -62,28 +71,36 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     public Appointment getAppointmentById(String id) {
-        return appointmentRepository.findById(id)
+        Appointment appointment = appointmentRepository.findById(id)
                 .filter(a -> !Boolean.TRUE.equals(a.getDeleted()))
                 .orElse(null);
+        if (appointment != null) {
+            expireIfOverdue(appointment);
+        }
+        return appointment;
     }
 
     @Override
     public List<Appointment> getAppointmentsByDoctor(String doctorId) {
+        expireOverdueAppointments();
         return appointmentRepository.findByDoctorIdAndDeletedFalse(doctorId);
     }
 
     @Override
     public List<Appointment> getAppointmentsByPatient(String patientId) {
+        expireOverdueAppointments();
         return appointmentRepository.findByPatientIdAndDeletedFalse(patientId);
     }
 
     @Override
     public List<Appointment> getAppointmentsBySchedule(String scheduleId) {
+        expireOverdueAppointments();
         return appointmentRepository.findByScheduleIdAndDeletedFalse(scheduleId);
     }
 
     @Override
     public List<Appointment> getAppointmentsByDate(LocalDate date) {
+        expireOverdueAppointments();
         return appointmentRepository.findByAppointmentDateAndDeletedFalse(date);
     }
 
@@ -118,8 +135,10 @@ public class AppointmentServiceImpl implements AppointmentService {
             throw new IllegalArgumentException("Ngày, giờ hoặc bác sĩ không khớp với ca trực đã chọn.");
         }
 
-        boolean alreadyBooked = appointmentRepository.existsByPatientIdAndScheduleIdAndDeletedFalseAndStatusNot(
-                appointment.getPatientId(), appointment.getScheduleId(), AppointmentStatus.CANCELLED
+        boolean alreadyBooked = appointmentRepository.existsByPatientIdAndScheduleIdAndDeletedFalseAndStatusNotIn(
+                appointment.getPatientId(),
+                appointment.getScheduleId(),
+                List.of(AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW)
         );
         if (alreadyBooked) {
             throw new IllegalStateException("Bệnh nhân này đã có lịch hẹn trong ca trực hiện tại!");
@@ -173,6 +192,92 @@ public class AppointmentServiceImpl implements AppointmentService {
             existing.setDeleted(true);
             appointmentRepository.save(existing);
         }
+    }
+
+    @Override
+    @EventListener(ApplicationReadyEvent.class)
+    @Scheduled(fixedDelay = 60000)
+    @Transactional
+    public int expireOverdueAppointments() {
+        List<Appointment> candidates = appointmentRepository.findByDeletedFalseAndStatusIn(
+                List.of(AppointmentStatus.BOOKED, AppointmentStatus.ARRIVED)
+        );
+        if (candidates == null || candidates.isEmpty()) {
+            return 0;
+        }
+        LocalDate today = LocalDate.now();
+        LocalTime now = LocalTime.now();
+        int updated = 0;
+        for (Appointment appointment : candidates) {
+            if (processOverdueAppointment(appointment, today, now)) {
+                updated++;
+            }
+        }
+        return updated;
+    }
+
+    @Override
+    @Transactional
+    public boolean expireIfOverdue(Appointment appointment) {
+        if (appointment == null || Boolean.TRUE.equals(appointment.getDeleted())) {
+            return false;
+        }
+        return processOverdueAppointment(appointment, LocalDate.now(), LocalTime.now());
+    }
+
+    private boolean processOverdueAppointment(Appointment appointment, LocalDate today, LocalTime now) {
+        if (appointment.getStatus() != AppointmentStatus.BOOKED
+                && appointment.getStatus() != AppointmentStatus.ARRIVED) {
+            return false;
+        }
+
+        DoctorSchedule schedule = (appointment.getScheduleId() != null && !appointment.getScheduleId().isBlank())
+                ? scheduleRepository.findById(appointment.getScheduleId()).orElse(null)
+                : null;
+
+        if (!isPastExaminationWindow(appointment, schedule, today, now)) {
+            return false;
+        }
+
+        List<Reception> receptions = receptionRepository.findByAppointmentIdAndDeletedFalse(appointment.getId());
+        boolean hasExamined = receptions.stream().anyMatch(r -> "DaKham".equalsIgnoreCase(r.getQueueStatus()));
+        if (hasExamined) {
+            appointment.setStatus(AppointmentStatus.COMPLETED);
+            appointmentRepository.save(appointment);
+            return false;
+        }
+        boolean currentlyExamining = receptions.stream().anyMatch(r -> "DangKham".equalsIgnoreCase(r.getQueueStatus()));
+        if (currentlyExamining) {
+            return false;
+        }
+
+        for (Reception r : receptions) {
+            if ("ChoKham".equalsIgnoreCase(r.getQueueStatus()) || "BoQua".equalsIgnoreCase(r.getQueueStatus())) {
+                r.setQueueStatus("QuaHan");
+                receptionRepository.save(r);
+            }
+        }
+
+        appointment.setStatus(AppointmentStatus.NO_SHOW);
+        appointmentRepository.save(appointment);
+        return true;
+    }
+
+    private boolean isPastExaminationWindow(Appointment appointment, DoctorSchedule schedule, LocalDate today, LocalTime now) {
+        LocalDate apptDate = appointment.getAppointmentDate();
+        if (apptDate == null) {
+            return false;
+        }
+        if (apptDate.isBefore(today)) {
+            return true;
+        }
+        if (apptDate.isEqual(today)) {
+            LocalTime cutoff = (schedule != null && schedule.getEndTime() != null)
+                    ? schedule.getEndTime()
+                    : appointment.getAppointmentTime();
+            return cutoff != null && now.isAfter(cutoff);
+        }
+        return false;
     }
 
     private boolean isBlank(String value) {

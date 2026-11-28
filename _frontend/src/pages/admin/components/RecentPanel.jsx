@@ -60,6 +60,10 @@ function RecentPanel({ className = "" }) {
             case "CANCELLED":
             case "DaHuy":
                 return { label: APPOINTMENT_STATUS.CANCELLED, type: "danger" };
+            case "NO_SHOW":
+            case "QuaHan":
+            case "KhongDen":
+                return { label: APPOINTMENT_STATUS.NO_SHOW, type: "danger" };
             default:
                 return { label: status || "Không xác định", type: "warning" };
         }

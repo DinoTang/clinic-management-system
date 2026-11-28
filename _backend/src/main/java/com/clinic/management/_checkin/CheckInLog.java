@@ -17,6 +17,8 @@ public class CheckInLog {
     public static final String RESULT_ALREADY_CHECKED_IN = "DaCheckIn";
     /** Lịch hẹn đã bị huỷ, không được tiếp đón. */
     public static final String RESULT_CANCELLED = "DaHuy";
+    /** Lịch hẹn đã quá giờ/quá ngày khám, không được tiếp đón. */
+    public static final String RESULT_EXPIRED = "QuaHan";
     /** Mã QR không khớp lịch hẹn nào. */
     public static final String RESULT_NOT_FOUND = "KhongTimThay";
 

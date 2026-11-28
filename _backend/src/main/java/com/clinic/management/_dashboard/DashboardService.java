@@ -1,6 +1,7 @@
 package com.clinic.management._dashboard;
 
 import com.clinic.management._appointment.AppointmentRepository;
+import com.clinic.management._appointment.AppointmentService;
 import com.clinic.management._billing.InvoiceRepository;
 import com.clinic.management._doctor.repositories.DoctorRepository;
 import com.clinic.management._medicine.MedicineRepository;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
 public class DashboardService {
 
     private final AppointmentRepository appointmentRepository;
+    private final AppointmentService appointmentService;
     private final InvoiceRepository invoiceRepository;
     private final MedicineRepository medicineRepository;
     private final DoctorRepository doctorRepository;
@@ -59,8 +61,9 @@ public class DashboardService {
                 .build();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public DashboardOperationsResponse getOperationsSummary() {
+        appointmentService.expireOverdueAppointments();
         long pendingAppointments = appointmentRepository
                 .countByStatusAndDeletedFalse(AppointmentStatus.BOOKED);
 
@@ -95,8 +98,9 @@ public class DashboardService {
         );
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<RecentAppointmentProjection> getRecentAppointments() {
+        appointmentService.expireOverdueAppointments();
         return appointmentRepository.findRecentAppointments(RECENT_APPOINTMENTS_LIMIT);
     }
 

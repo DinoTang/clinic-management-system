@@ -3,6 +3,7 @@ package com.clinic.management._patient;
 import com.clinic.management.common.enums.InvoiceItemType;
 import com.clinic.management._appointment.Appointment;
 import com.clinic.management._appointment.AppointmentRepository;
+import com.clinic.management._appointment.AppointmentService;
 import com.clinic.management._billing.Invoice;
 import com.clinic.management._billing.InvoiceDetail;
 import com.clinic.management._billing.InvoiceDetailRepository;
@@ -50,6 +51,7 @@ public class PatientPortalService {
     private final PatientRepository patientRepository;
     private final UserRepository userRepository;
     private final AppointmentRepository appointmentRepository;
+    private final AppointmentService appointmentService;
     private final DoctorScheduleRepository scheduleRepository;
     private final DoctorRepository doctorRepository;
     private final RoomRepository roomRepository;
@@ -64,6 +66,7 @@ public class PatientPortalService {
             PatientRepository patientRepository,
             UserRepository userRepository,
             AppointmentRepository appointmentRepository,
+            AppointmentService appointmentService,
             DoctorScheduleRepository scheduleRepository,
             DoctorRepository doctorRepository,
             RoomRepository roomRepository,
@@ -77,6 +80,7 @@ public class PatientPortalService {
         this.patientRepository = patientRepository;
         this.userRepository = userRepository;
         this.appointmentRepository = appointmentRepository;
+        this.appointmentService = appointmentService;
         this.scheduleRepository = scheduleRepository;
         this.doctorRepository = doctorRepository;
         this.roomRepository = roomRepository;
@@ -147,9 +151,10 @@ public class PatientPortalService {
     /* Lịch hẹn                                                           */
     /* ------------------------------------------------------------------ */
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<PatientPortalDtos.AppointmentDto> getAppointments(String patientId) {
         requirePatient(patientId);
+        appointmentService.expireOverdueAppointments();
         return appointmentRepository.findByPatientIdAndDeletedFalse(patientId).stream()
                 .sorted(Comparator
                         .comparing(Appointment::getAppointmentDate, Comparator.reverseOrder())

@@ -1,6 +1,7 @@
 package com.clinic.management._reception;
 
 import com.clinic.management._appointment.AppointmentRepository;
+import com.clinic.management._appointment.AppointmentService;
 import com.clinic.management._checkin.CheckInService;
 import com.clinic.management._patient.Patient;
 import com.clinic.management._patient.PatientRepository;
@@ -27,6 +28,7 @@ public class ReceptionServiceImpl implements ReceptionService {
     private final ReceptionRepository receptionRepository;
     private final PatientRepository patientRepository;
     private final AppointmentRepository appointmentRepository;
+    private final AppointmentService appointmentService;
     private final CheckInService checkInService;
     private final StaffRepository staffRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
@@ -34,12 +36,14 @@ public class ReceptionServiceImpl implements ReceptionService {
     public ReceptionServiceImpl(ReceptionRepository receptionRepository,
                                 PatientRepository patientRepository,
                                 AppointmentRepository appointmentRepository,
+                                AppointmentService appointmentService,
                                 CheckInService checkInService,
                                 StaffRepository staffRepository,
                                 DoctorScheduleRepository doctorScheduleRepository) {
         this.receptionRepository = receptionRepository;
         this.patientRepository = patientRepository;
         this.appointmentRepository = appointmentRepository;
+        this.appointmentService = appointmentService;
         this.checkInService = checkInService;
         this.staffRepository = staffRepository;
         this.doctorScheduleRepository = doctorScheduleRepository;
@@ -158,6 +162,11 @@ public class ReceptionServiceImpl implements ReceptionService {
                     .orElseThrow(() -> new IllegalArgumentException(
                             "Không tìm thấy lịch hẹn: " + reception.getAppointmentId()));
 
+            if (appointmentService.expireIfOverdue(appointment)
+                    || appointment.getStatus() == AppointmentStatus.NO_SHOW) {
+                throw new IllegalStateException(
+                        "Lịch hẹn " + appointment.getId() + " đã quá khung giờ khám (Không đến), không thể tiếp đón.");
+            }
             if (appointment.getStatus() == AppointmentStatus.CANCELLED) {
                 throw new IllegalStateException(
                         "Lịch hẹn " + appointment.getId() + " đã bị huỷ, không thể tiếp đón.");
@@ -237,13 +246,14 @@ public class ReceptionServiceImpl implements ReceptionService {
                                 if (appointment.getStatus() != AppointmentStatus.CANCELLED
                                         && appointment.getStatus() != AppointmentStatus.COMPLETED
                                         && appointment.getStatus() != AppointmentStatus.EXAMINED) {
-                                    appointment.setStatus(AppointmentStatus.CANCELLED);
+                                    appointment.setStatus(AppointmentStatus.NO_SHOW);
                                     appointmentRepository.save(appointment);
                                 }
                             });
                 }
             }
         }
+        appointmentService.expireOverdueAppointments();
     }
 
     @Override

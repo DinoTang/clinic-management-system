@@ -27,13 +27,15 @@ public interface AppointmentRepository extends
 
     List<Appointment> findByAppointmentDateAndDeletedFalse(LocalDate date);
 
-    boolean existsByPatientIdAndScheduleIdAndDeletedFalseAndStatusNot(
-            String patientId, 
-            String scheduleId, 
-            AppointmentStatus status
+    boolean existsByPatientIdAndScheduleIdAndDeletedFalseAndStatusNotIn(
+            String patientId,
+            String scheduleId,
+            List<AppointmentStatus> statuses
     );
 
-    @Query("SELECT COUNT(a) FROM Appointment a WHERE a.scheduleId = :scheduleId AND a.deleted = false AND a.status <> com.clinic.management.common.enums.AppointmentStatus.CANCELLED")
+    List<Appointment> findByDeletedFalseAndStatusIn(List<AppointmentStatus> statuses);
+
+    @Query("SELECT COUNT(a) FROM Appointment a WHERE a.scheduleId = :scheduleId AND a.deleted = false AND a.status NOT IN (com.clinic.management.common.enums.AppointmentStatus.CANCELLED, com.clinic.management.common.enums.AppointmentStatus.NO_SHOW)")
     long countActiveAppointmentsByScheduleId(@Param("scheduleId") String scheduleId);
 
     @Query(value = "SELECT MALICHHEN FROM lichhenkham WHERE MALICHHEN REGEXP '^LH[0-9]+$' " +
