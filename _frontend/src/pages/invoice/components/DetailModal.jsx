@@ -17,8 +17,10 @@ const formatDateTime = (dateString) => {
 
 const getStatusColorClass = (status) => {
   switch (status) {
+    case 'PAID':
     case PAYMENT_STATUS.PAID:
       return 'text-green-600';
+    case 'CANCELLED':
     case PAYMENT_STATUS.CANCELLED:
       return 'text-red-600';
     default:
@@ -75,7 +77,7 @@ export default function DetailModal({ isOpen, loading, invoice, onClose }) {
                       invoice.paymentStatus
                     )}`}
                   >
-                    {invoice.paymentStatus}
+                    {PAYMENT_STATUS[invoice.paymentStatus] || invoice.paymentStatus}
                   </span>
                 </div>
                 <div>
@@ -95,7 +97,7 @@ export default function DetailModal({ isOpen, loading, invoice, onClose }) {
                 <div>
                   <span className="text-gray-500 block">Phương thức TT:</span>
                   <span className="font-medium text-gray-800">
-                    {invoice.paymentMethod || '—'}
+                    {PAYMENT_METHOD[invoice.paymentMethod] || invoice.paymentMethod || '—'}
                   </span>
                 </div>
               </div>
@@ -121,8 +123,7 @@ export default function DetailModal({ isOpen, loading, invoice, onClose }) {
                       invoice.details.map((item) => (
                         <tr key={item.id}>
                           <td className="!py-2.5 !px-3 text-xs font-medium text-gray-600">
-                            {item.itemType ||
-                              'Khác'}
+                            {INVOICE_ITEM_TYPE[item.itemType] || item.itemType || 'Khác'}
                           </td>
                           <td className="!py-2.5 !px-3 font-medium text-gray-800">
                             {item.itemName}

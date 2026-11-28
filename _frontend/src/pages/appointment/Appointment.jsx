@@ -9,9 +9,19 @@ function Appointment({ className = "" }) {
   const [data, setData] = useState([]);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
-  const [status, setStatus] = useState('all');
+  const [status, setStatus] = useState('ALL');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+
+  const handleStatusChange = (nextStatus) => {
+    setPage(0);
+    setStatus(nextStatus);
+  };
+
+  const handleSearchChange = (nextSearch) => {
+    setPage(0);
+    setSearch(nextSearch);
+  };
 
   const fetchAppointments = useCallback(
     async (
@@ -53,9 +63,9 @@ function Appointment({ className = "" }) {
       <div className="min-w-0  shadow-xl rounded-[0.6875rem] border border-[#edf0f4] bg-white !p-[1.25rem]">
         <DataToolbar
           status={status}
-          setStatus={setStatus}
+          setStatus={handleStatusChange}
           search={search}
-          setSearch={setSearch}
+          setSearch={handleSearchChange}
         />
         <div className="!mt-[1rem]">
           <DataTable 

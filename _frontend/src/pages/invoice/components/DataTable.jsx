@@ -20,9 +20,9 @@ const formatDateTime = (dateString) => {
 
 export default function DataTable({ invoices, loading, onViewDetail }) {
   const renderStatusBadge = (status) => {
-    const label = status;
+    const label = PAYMENT_STATUS[status] || status;
 
-    if (status === PAYMENT_STATUS.PAID) {
+    if (status === 'PAID' || status === PAYMENT_STATUS.PAID) {
       return (
         <span className="!px-2.5 !py-1 text-xs font-semibold rounded-full bg-green-100 text-green-700">
           {label}
@@ -30,7 +30,7 @@ export default function DataTable({ invoices, loading, onViewDetail }) {
       );
     }
 
-    if (status === PAYMENT_STATUS.CANCELLED) {
+    if (status === 'CANCELLED' || status === PAYMENT_STATUS.CANCELLED) {
       return (
         <span className="!px-2.5 !py-1 text-xs font-semibold rounded-full bg-red-100 text-red-700">
           {label}
@@ -89,7 +89,7 @@ export default function DataTable({ invoices, loading, onViewDetail }) {
                     {formatCurrency(inv.total)}
                   </td>
                   <td className="!py-3 !px-4">
-                    {inv.paymentMethod || '—'}
+                    {PAYMENT_METHOD[inv.paymentMethod] || inv.paymentMethod || '—'}
                   </td>
                   <td className="!py-3 !px-4 text-center">
                     {renderStatusBadge(inv.paymentStatus)}

@@ -16,8 +16,18 @@ public class InvoiceItemTypeConverter implements AttributeConverter<InvoiceItemT
         if (dbData == null || dbData.trim().isEmpty()) {
             return null;
         }
+        String normalized = dbData.trim().toUpperCase();
+        if ("PHIKHAM".equals(normalized) || "PHÍ KHÁM".equals(normalized)) {
+            return InvoiceItemType.EXAMINATION_FEE;
+        }
+        if ("DICHVU".equals(normalized) || "DỊCH VỤ".equals(normalized)) {
+            return InvoiceItemType.SERVICE;
+        }
+        if ("THUOC".equals(normalized) || "THUỐC".equals(normalized)) {
+            return InvoiceItemType.MEDICINE;
+        }
         try {
-            return InvoiceItemType.valueOf(dbData.trim().toUpperCase());
+            return InvoiceItemType.valueOf(normalized);
         } catch (IllegalArgumentException e) {
             return InvoiceItemType.SERVICE;
         }

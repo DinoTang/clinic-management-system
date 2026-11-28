@@ -46,14 +46,19 @@ function RecentPanel({ className = "" }) {
     const getStatusConfig = (status) => {
         switch (status) {
             case "BOOKED":
+            case "DaDat":
                 return { label: APPOINTMENT_STATUS.BOOKED, type: "warning" };
             case "ARRIVED":
+            case "DaDen":
                 return { label: APPOINTMENT_STATUS.ARRIVED, type: "positive" };
             case "EXAMINED":
+            case "DaKham":
                 return { label: APPOINTMENT_STATUS.EXAMINED, type: "positive" };
             case "COMPLETED":
+            case "HoanTat":
                 return { label: APPOINTMENT_STATUS.COMPLETED, type: "positive" };
             case "CANCELLED":
+            case "DaHuy":
                 return { label: APPOINTMENT_STATUS.CANCELLED, type: "danger" };
             default:
                 return { label: status || "Không xác định", type: "warning" };

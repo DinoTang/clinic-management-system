@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,9 +42,10 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     public Page<Appointment> findAll(int page, int size, AppointmentStatus status, String search) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 
         return appointmentRepository.findAll((root, query, cb) -> cb.and(
+            cb.or(cb.isFalse(root.get("deleted")), cb.isNull(root.get("deleted"))),
             status == null
                 ? cb.conjunction() : cb.equal(root.get("status"), status),
             search == null || search.isBlank()

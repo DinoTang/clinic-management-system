@@ -34,14 +34,26 @@ public class AppointmentController {
         @RequestParam(required = false) String status,
         @RequestParam(required = false) String search
     ) {
-        AppointmentStatus statusEnum = (status == null || status.equalsIgnoreCase("all"))
-            ? null : AppointmentStatus.valueOf(status.toUpperCase());
+        AppointmentStatus statusEnum = (status == null || status.isBlank() || status.equalsIgnoreCase("all"))
+            ? null : parseAppointmentStatus(status);
 
         Page<Appointment> appointments = appointmentService.findAll(
             page, size, statusEnum, search
         );
 
         return ResponseEntity.ok(appointments);
+    }
+
+    private AppointmentStatus parseAppointmentStatus(String raw) {
+        String normalized = raw.trim().toUpperCase();
+        return switch (normalized) {
+            case "DADAT" -> AppointmentStatus.BOOKED;
+            case "DADEN" -> AppointmentStatus.ARRIVED;
+            case "DAKHAM" -> AppointmentStatus.EXAMINED;
+            case "HOANTAT" -> AppointmentStatus.COMPLETED;
+            case "DAHUY" -> AppointmentStatus.CANCELLED;
+            default -> AppointmentStatus.valueOf(normalized);
+        };
     }
 
     @GetMapping("/{id}")

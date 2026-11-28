@@ -52,7 +52,7 @@ public interface AppointmentRepository extends
         JOIN chuyenkhoa ck ON bs.MACHUYENKHOA = ck.MACHUYENKHOA
         WHERE lh.TRANGTHAIXOA = 0
           AND ck.TRANGTHAIXOA = 0
-          AND lh.TRANGTHAI IN ('Đã khám', 'Hoàn tất')
+          AND lh.TRANGTHAI IN ('EXAMINED', 'COMPLETED', 'DaKham', 'HoanTat', 'Đã khám', 'Hoàn tất')
           AND YEAR(lh.NGAYHEN) = :year
           AND MONTH(lh.NGAYHEN) = :month
         GROUP BY ck.MACHUYENKHOA, ck.TENCHUYENKHOA
