@@ -10,7 +10,7 @@ import {
   PATIENT_API,
   RECEPTION_API,
 } from "./billingConstants.js";
-import { formatVnd } from "./billingUtils.js";
+import { formatVnd, isInvoicePaid } from "./billingUtils.js";
 import {
   generateVNPaySandboxUrl,
   VNPAY_TEST_CARD,
@@ -81,7 +81,7 @@ export function useBilling() {
       if (filterTab === "unpaid") {
         endpoint = BILLING_UNPAID_API;
       } else if (filterTab === "paid") {
-        endpoint = `${INVOICE_API}?status=DaThanhToan`;
+        endpoint = `${INVOICE_API}?status=PAID`;
       }
       const res = await axios.get(endpoint);
       const list = Array.isArray(res.data) ? res.data : [];
@@ -175,7 +175,7 @@ export function useBilling() {
   // 3. Tự động sinh URL thanh toán VNPAY Sandbox khi chọn hóa đơn
   useEffect(() => {
     let isCancelled = false;
-    if (!selectedInvoice || selectedInvoice.paymentStatus === "DaThanhToan") {
+    if (!selectedInvoice || isInvoicePaid(selectedInvoice.paymentStatus)) {
       queueMicrotask(() => {
         if (!isCancelled) setVnpayPaymentUrl("");
       });
@@ -316,7 +316,7 @@ export function useBilling() {
       });
       return;
     }
-    if (selectedInvoice.paymentStatus === "DaThanhToan") {
+    if (isInvoicePaid(selectedInvoice.paymentStatus)) {
       Swal.fire({
         icon: "info",
         title: "Đã thanh toán",
@@ -430,7 +430,7 @@ export function useBilling() {
 
   // Đếm số lượng hóa đơn chưa thanh toán
   const unpaidCount = useMemo(() => {
-    return invoices.filter((i) => i.paymentStatus !== "DaThanhToan").length;
+    return invoices.filter((i) => !isInvoicePaid(i.paymentStatus)).length;
   }, [invoices]);
 
   return {

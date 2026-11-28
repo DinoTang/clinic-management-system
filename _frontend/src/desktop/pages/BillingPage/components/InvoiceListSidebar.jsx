@@ -1,4 +1,4 @@
-import { formatVnd } from "../billingUtils.js";
+import { formatVnd, isInvoicePaid } from "../billingUtils.js";
 
 export default function InvoiceListSidebar({
   currentStaffId,
@@ -169,7 +169,7 @@ export default function InvoiceListSidebar({
         ) : (
           filteredInvoices.map((inv) => {
             const isSelected = selectedInvoice?.id === inv.id;
-            const isPaid = inv.paymentStatus === "DaThanhToan";
+            const isPaid = isInvoicePaid(inv.paymentStatus);
             return (
               <div
                 key={inv.id}

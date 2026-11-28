@@ -1,4 +1,4 @@
-import { formatVnd, numberToVietnameseWords } from "../billingUtils.js";
+import { formatVnd, isVnpayMethod, numberToVietnameseWords } from "../billingUtils.js";
 
 export default function ReceiptModal({
   receiptInvoice,
@@ -126,8 +126,7 @@ export default function ReceiptModal({
             <div className="receipt-total-row" style={{ marginTop: "4px" }}>
               <span>Phương thức thanh toán:</span>
               <b>
-                {receiptInvoice.paymentMethod === "VNPAY" ||
-                receiptInvoice.paymentMethod === "VNPAY Sandbox"
+                {isVnpayMethod(receiptInvoice.paymentMethod)
                   ? "VNPAY Sandbox"
                   : "Tiền mặt"}
               </b>

@@ -203,7 +203,7 @@ INSERT INTO `chitietdonthuoc` (`MACHITIETDONTHUOC`, `MADONTHUOC`, `MATHUOC`, `SO
 CREATE TABLE `chitiethoadon` (
   `MACHITIETHOADON` varchar(20) NOT NULL,
   `MAHOADON` varchar(20) NOT NULL,
-  `LOAIMUCTHU` varchar(20) DEFAULT NULL,
+  `LOAIMUCTHU` enum('EXAMINATION_FEE', 'SERVICE', 'MEDICINE') DEFAULT NULL,
   `MAMUCTHU` varchar(20) DEFAULT NULL,
   `TENMUCTHU` varchar(150) NOT NULL,
   `SOLUONG` int(11) NOT NULL DEFAULT 1,
@@ -213,31 +213,28 @@ CREATE TABLE `chitiethoadon` (
   `TRANGTHAIXOA` tinyint(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
 -- Dumping data for table `chitiethoadon`
---
-
 INSERT INTO `chitiethoadon` (`MACHITIETHOADON`, `MAHOADON`, `LOAIMUCTHU`, `MAMUCTHU`, `TENMUCTHU`, `SOLUONG`, `DONGIA`, `THANHTIEN`, `GHICHU`, `TRANGTHAIXOA`) VALUES
-('CTHD001', 'HD001', 'PhiKham', 'BS001', 'Công khám Bác sĩ CKII Tim mạch', 1, 250000.00, 250000.00, 'Tiền khám theo bác sĩ', 0),
-('CTHD002', 'HD001', 'DichVu', 'DV_ECG', 'Điện tâm đồ (ECG 12 chuyển đạo)', 1, 100000.00, 100000.00, 'Chỉ định CD001', 0),
-('CTHD003', 'HD001', 'DichVu', 'DV_ECHO', 'Siêu âm tim màu Doppler', 1, 350000.00, 350000.00, 'Chỉ định CD002', 0),
-('CTHD004', 'HD001', 'Thuoc', 'DT001', 'Tiền đơn thuốc điều trị ngoại trú', 1, 602000.00, 602000.00, 'Tổng tiền thuốc theo đơn DT001', 0),
-('CTHD005', 'HD002', 'PhiKham', 'BS002', 'Công khám Thạc sĩ BS Nội tổng quát', 1, 180000.00, 180000.00, 'Tiền khám theo bác sĩ', 0),
-('CTHD006', 'HD002', 'DichVu', 'DV_XNBL', 'Xét nghiệm vi khuẩn HP qua hơi thở', 1, 450000.00, 450000.00, 'Chỉ định CD003', 0),
-('CTHD007', 'HD002', 'Thuoc', 'DT002', 'Tiền đơn thuốc điều trị ngoại trú', 1, 722000.00, 722000.00, 'Tổng tiền thuốc theo đơn DT002', 0),
-('CTHD008', 'HD003', 'PhiKham', 'BS001', 'Công khám Bác sĩ Chuyên khoa II BS.CKII Trần Văn Nam', 1, 250000.00, 250000.00, 'Tiền khám theo bác sĩ', 0),
-('CTHD009', 'HD004', 'PhiKham', 'BS003', 'Công khám Bác sĩ Đa khoa BS Phạm Minh Đức', 1, 150000.00, 150000.00, 'Tiền khám theo bác sĩ', 0),
-('CTHD010', 'HD004', 'DichVu', 'DV_NSDD', 'Nội soi dạ dày gây mê', 1, 900000.00, 900000.00, 'Chỉ định CD_TD005_1', 0),
-('CTHD011', 'HD004', 'Thuoc', 'DT003', 'Tiền đơn thuốc điều trị ngoại trú', 1, 10500.00, 10500.00, 'Tổng tiền thuốc theo khoản DT003', 0),
-('CTHD012', 'HD005', 'PhiKham', 'BS002', 'Công khám Thạc sĩ Bác sĩ ThS.BS Lê Thị Lan', 1, 180000.00, 180000.00, 'Tiền khám theo bác sĩ', 0),
-('CTHD013', 'HD005', 'DichVu', 'DV_ECHO', 'Siêu âm tim màu Doppler', 1, 350000.00, 350000.00, 'Chỉ định CD_TD010_1', 0),
-('CTHD014', 'HD005', 'Thuoc', 'DT008', 'Tiền đơn thuốc điều trị ngoại trú', 1, 264500.00, 264500.00, 'Tổng tiền thuốc theo khoản DT008', 0),
-('CTHD015', 'HD006', 'PhiKham', 'BS001', 'Công khám Bác sĩ Chuyên khoa II BS.CKII Trần Văn Nam', 1, 0.00, 0.00, 'Tiền khám theo bác sĩ', 0),
-('CTHD016', 'HD006', 'Thuoc', 'DT009', 'Tiền đơn thuốc điều trị ngoại trú', 1, 2500.00, 2500.00, 'Tổng tiền thuốc theo khoản DT009', 0),
-('CTHD017', 'HD007', 'PhiKham', 'BS001', 'Công khám Bác sĩ Chuyên khoa II BS.CKII Trần Văn Nam', 1, 0.00, 0.00, 'Tiền khám theo bác sĩ', 0),
-('CTHD018', 'HD007', 'Thuoc', 'DT010', 'Tiền đơn thuốc điều trị ngoại trú', 1, 2500.00, 2500.00, 'Tổng tiền thuốc theo khoản DT010', 0),
-('CTHD019', 'HD008', 'PhiKham', 'BS001', 'Công khám Bác sĩ Chuyên khoa II BS.CKII Trần Văn Nam', 1, 0.00, 0.00, 'Tiền khám theo bác sĩ', 0),
-('CTHD020', 'HD009', 'PhiKham', 'BS002', 'Công khám Thạc sĩ Bác sĩ ThS.BS Lê Thị Lan', 1, 0.00, 0.00, 'Tiền khám theo bác sĩ', 0);
+('CTHD001', 'HD001', 'EXAMINATION_FEE', 'BS001', 'Công khám Bác sĩ CKII Tim mạch', 1, 250000.00, 250000.00, 'Tiền khám theo bác sĩ', 0),
+('CTHD002', 'HD001', 'SERVICE', 'DV_ECG', 'Điện tâm đồ (ECG 12 chuyển đạo)', 1, 100000.00, 100000.00, 'Chỉ định CD001', 0),
+('CTHD003', 'HD001', 'SERVICE', 'DV_ECHO', 'Siêu âm tim màu Doppler', 1, 350000.00, 350000.00, 'Chỉ định CD002', 0),
+('CTHD004', 'HD001', 'MEDICINE', 'DT001', 'Tiền đơn thuốc điều trị ngoại trú', 1, 602000.00, 602000.00, 'Tổng tiền thuốc theo đơn DT001', 0),
+('CTHD005', 'HD002', 'EXAMINATION_FEE', 'BS002', 'Công khám Thạc sĩ BS Nội tổng quát', 1, 180000.00, 180000.00, 'Tiền khám theo bác sĩ', 0),
+('CTHD006', 'HD002', 'SERVICE', 'DV_XNBL', 'Xét nghiệm vi khuẩn HP qua hơi thở', 1, 450000.00, 450000.00, 'Chỉ định CD003', 0),
+('CTHD007', 'HD002', 'MEDICINE', 'DT002', 'Tiền đơn thuốc điều trị ngoại trú', 1, 722000.00, 722000.00, 'Tổng tiền thuốc theo đơn DT002', 0),
+('CTHD008', 'HD003', 'EXAMINATION_FEE', 'BS001', 'Công khám Bác sĩ Chuyên khoa II BS.CKII Trần Văn Nam', 1, 250000.00, 250000.00, 'Tiền khám theo bác sĩ', 0),
+('CTHD009', 'HD004', 'EXAMINATION_FEE', 'BS003', 'Công khám Bác sĩ Đa khoa BS Phạm Minh Đức', 1, 150000.00, 150000.00, 'Tiền khám theo bác sĩ', 0),
+('CTHD010', 'HD004', 'SERVICE', 'DV_NSDD', 'Nội soi dạ dày gây mê', 1, 900000.00, 900000.00, 'Chỉ định CD_TD005_1', 0),
+('CTHD011', 'HD004', 'MEDICINE', 'DT003', 'Tiền đơn thuốc điều trị ngoại trú', 1, 10500.00, 10500.00, 'Tổng tiền thuốc theo khoản DT003', 0),
+('CTHD012', 'HD005', 'EXAMINATION_FEE', 'BS002', 'Công khám Thạc sĩ Bác sĩ ThS.BS Lê Thị Lan', 1, 180000.00, 180000.00, 'Tiền khám theo bác sĩ', 0),
+('CTHD013', 'HD005', 'SERVICE', 'DV_ECHO', 'Siêu âm tim màu Doppler', 1, 350000.00, 350000.00, 'Chỉ định CD_TD010_1', 0),
+('CTHD014', 'HD005', 'MEDICINE', 'DT008', 'Tiền đơn thuốc điều trị ngoại trú', 1, 264500.00, 264500.00, 'Tổng tiền thuốc theo khoản DT008', 0),
+('CTHD015', 'HD006', 'EXAMINATION_FEE', 'BS001', 'Công khám Bác sĩ Chuyên khoa II BS.CKII Trần Văn Nam', 1, 0.00, 0.00, 'Tiền khám theo bác sĩ', 0),
+('CTHD016', 'HD006', 'MEDICINE', 'DT009', 'Tiền đơn thuốc điều trị ngoại trú', 1, 2500.00, 2500.00, 'Tổng tiền thuốc theo khoản DT009', 0),
+('CTHD017', 'HD007', 'EXAMINATION_FEE', 'BS001', 'Công khám Bác sĩ Chuyên khoa II BS.CKII Trần Văn Nam', 1, 0.00, 0.00, 'Tiền khám theo bác sĩ', 0),
+('CTHD018', 'HD007', 'MEDICINE', 'DT010', 'Tiền đơn thuốc điều trị ngoại trú', 1, 2500.00, 2500.00, 'Tổng tiền thuốc theo khoản DT010', 0),
+('CTHD019', 'HD008', 'EXAMINATION_FEE', 'BS001', 'Công khám Bác sĩ Chuyên khoa II BS.CKII Trần Văn Nam', 1, 0.00, 0.00, 'Tiền khám theo bác sĩ', 0),
+('CTHD020', 'HD009', 'EXAMINATION_FEE', 'BS002', 'Công khám Thạc sĩ Bác sĩ ThS.BS Lê Thị Lan', 1, 0.00, 0.00, 'Tiền khám theo bác sĩ', 0);
 
 -- --------------------------------------------------------
 
@@ -273,13 +270,14 @@ INSERT INTO `chuyenkhoa` (`MACHUYENKHOA`, `TENCHUYENKHOA`, `MOTA`, `PHIKHAMCHUAN
 
 CREATE TABLE `dichvu` (
   `MADICHVU` varchar(20) NOT NULL,
-  `MACHUYENKHOA` varchar(20) NOT NULL,
+  `MACHUYENKHOA` varchar(20) DEFAULT NULL,
   `TENDICHVU` varchar(150) NOT NULL,
-  `DONGIA` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `DONGIA` decimal(12,2) DEFAULT 0.00,
   `DONVITINH` varchar(20) DEFAULT NULL,
   `MOTA` text DEFAULT NULL,
-  `TRANGTHAI` tinyint(1) NOT NULL DEFAULT 1,
-  `TRANGTHAIXOA` tinyint(1) NOT NULL DEFAULT 0
+  `TRANGTHAI` varchar(20) NOT NULL DEFAULT 'ACTIVE',
+  `TRANGTHAIXOA` tinyint(1) DEFAULT 0,
+  PRIMARY KEY (`MADICHVU`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -287,10 +285,10 @@ CREATE TABLE `dichvu` (
 --
 
 INSERT INTO `dichvu` (`MADICHVU`, `MACHUYENKHOA`, `TENDICHVU`, `DONGIA`, `DONVITINH`, `MOTA`, `TRANGTHAI`, `TRANGTHAIXOA`) VALUES
-('DV_ECG', 'CK_TIM', 'Điện tâm đồ (ECG 12 chuyển đạo)', 100000.00, 'Lần', 'Ghi hoạt động điện của tim phát hiện rối loạn nhịp', 1, 0),
-('DV_ECHO', 'CK_TIM', 'Siêu âm tim màu Doppler', 350000.00, 'Lần', 'Đánh giá cấu trúc buồng tim và huyết động van tim', 1, 0),
-('DV_NSDD', 'CK_NOI', 'Nội soi dạ dày gây mê', 900000.00, 'Lần', 'Nội soi đường tiêu hóa trên phát hiện loét, polyp', 1, 0),
-('DV_XNBL', 'CK_NOI', 'Xét nghiệm vi khuẩn HP qua hơi thở (Urea Breath Test)', 450000.00, 'Lần', 'Kiểm tra nhiễm Helicobacter pylori đường dạ dày', 1, 0);
+('DV_ECG', 'CK_TIM', 'Điện tâm đồ (ECG 12 chuyển đạo)', 100000.00, 'Lần', 'Ghi hoạt động điện của tim phát hiện rối loạn nhịp', 'ACTIVE', 0),
+('DV_ECHO', 'CK_TIM', 'Siêu âm tim màu Doppler', 350000.00, 'Lần', 'Đánh giá cấu trúc buồng tim và huyết động van tim', 'ACTIVE', 0),
+('DV_NSDD', 'CK_NOI', 'Nội soi dạ dày gây mê', 900000.00, 'Lần', 'Nội soi đường tiêu hóa trên phát hiện loét, polyp', 'ACTIVE', 0),
+('DV_XNBL', 'CK_NOI', 'Xét nghiệm vi khuẩn HP qua hơi thở (Urea Breath Test)', 450000.00, 'Lần', 'Kiểm tra nhiễm Helicobacter pylori đường dạ dày', 'ACTIVE', 0);
 
 -- --------------------------------------------------------
 
@@ -336,33 +334,28 @@ CREATE TABLE `hoadon` (
   `TIENTHOILAI` decimal(12,2) DEFAULT 0.00,
   `TONGTIEN` decimal(12,2) NOT NULL DEFAULT 0.00,
   `PHUONGTHUCTHANHTOAN` varchar(20) DEFAULT NULL,
-  `TRANGTHAITHANHTOAN` varchar(20) DEFAULT 'ChuaThanhToan',
+  `TRANGTHAITHANHTOAN` varchar(20) DEFAULT 'UNPAID',
   `THOIGIANTHANHTOAN` timestamp NULL DEFAULT NULL,
   `NGAYTAO` timestamp NOT NULL DEFAULT current_timestamp(),
   `TRANGTHAIXOA` tinyint(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Dumping data for table `hoadon`
---
-
 INSERT INTO `hoadon` (`MAHOADON`, `MABENHAN`, `MANHANVIEN`, `TIENKHACHDUA`, `TIENTHOILAI`, `TONGTIEN`, `PHUONGTHUCTHANHTOAN`, `TRANGTHAITHANHTOAN`, `THOIGIANTHANHTOAN`, `NGAYTAO`, `TRANGTHAIXOA`) VALUES
-('HD001', 'BA001', 'NV002', 1400000.00, 98000.00, 1302000.00, 'TienMat', 'DaThanhToan', '2026-09-18 02:40:00', '2026-09-18 01:33:17', 0),
-('HD002', 'BA002', 'NV002', 1352000.00, 0.00, 1352000.00, 'ChuyenKhoan', 'DaThanhToan', '2026-09-18 03:15:00', '2026-09-18 01:33:17', 0),
-('HD003', 'BA003', 'NV002', 300000.00, 50000.00, 250000.00, 'TienMat', 'DaThanhToan', '2026-10-09 01:39:45', '2026-10-09 01:39:30', 0),
-('HD004', 'BA005', 'NV002', 0.00, 0.00, 1060500.00, NULL, 'ChuaThanhToan', NULL, '2026-10-09 01:41:43', 0),
-('HD005', 'BA010', 'NV001', 794500.00, 0.00, 794500.00, 'ChuyenKhoan', 'DaThanhToan', '2026-10-18 10:25:15', '2026-10-18 10:22:22', 0),
-('HD006', 'BA011', 'NV001', 0.00, 0.00, 2500.00, NULL, 'ChuaThanhToan', NULL, '2026-10-18 10:35:31', 0),
-('HD007', 'BA012', 'NV001', 0.00, 0.00, 2500.00, NULL, 'ChuaThanhToan', NULL, '2026-10-21 10:49:21', 0),
-('HD008', 'BA014', 'NV001', 0.00, 0.00, 0.00, NULL, 'ChuaThanhToan', NULL, '2026-10-25 14:12:20', 0),
-('HD009', 'BA015', 'NV001', 0.00, 0.00, 0.00, NULL, 'ChuaThanhToan', NULL, '2026-10-25 14:20:45', 0);
+('HD001', 'BA001', 'NV002', 1400000.00, 98000.00, 1302000.00, 'CASH', 'PAID', '2026-09-18 02:40:00', '2026-09-18 01:33:17', 0),
+('HD002', 'BA002', 'NV002', 1352000.00, 0.00, 1352000.00, 'TRANSFER', 'PAID', '2026-09-18 03:15:00', '2026-09-18 01:33:17', 0),
+('HD003', 'BA003', 'NV002', 300000.00, 50000.00, 250000.00, 'CASH', 'PAID', '2026-10-09 01:39:45', '2026-10-09 01:39:30', 0),
+('HD004', 'BA005', 'NV002', 0.00, 0.00, 1060500.00, NULL, 'UNPAID', NULL, '2026-10-09 01:41:43', 0),
+('HD005', 'BA010', 'NV001', 794500.00, 0.00, 794500.00, 'TRANSFER', 'PAID', '2026-10-18 10:25:15', '2026-10-18 10:22:22', 0),
+('HD006', 'BA011', 'NV001', 0.00, 0.00, 2500.00, NULL, 'UNPAID', NULL, '2026-10-18 10:35:31', 0),
+('HD007', 'BA012', 'NV001', 0.00, 0.00, 2500.00, NULL, 'UNPAID', NULL, '2026-10-21 10:49:21', 0),
+('HD008', 'BA014', 'NV001', 0.00, 0.00, 0.00, NULL, 'UNPAID', NULL, '2026-10-25 14:12:20', 0),
+('HD009', 'BA015', 'NV001', 0.00, 0.00, 0.00, NULL, 'UNPAID', NULL, '2026-10-25 14:20:45', 0);
 
 -- --------------------------------------------------------
 
 --
 -- Table structure for table `lichhenkham`
 --
-
 CREATE TABLE `lichhenkham` (
   `MALICHHEN` varchar(20) NOT NULL,
   `MABENHNHAN` varchar(20) NOT NULL,
@@ -372,7 +365,7 @@ CREATE TABLE `lichhenkham` (
   `GIOHEN` time NOT NULL,
   `LYDOKHAM` text DEFAULT NULL,
   `NGAYTAO` timestamp NOT NULL DEFAULT current_timestamp(),
-  `TRANGTHAI` varchar(20) DEFAULT 'DaDat',
+  `TRANGTHAI` varchar(20) DEFAULT 'BOOKED',
   `TRANGTHAIXOA` tinyint(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -381,23 +374,23 @@ CREATE TABLE `lichhenkham` (
 --
 
 INSERT INTO `lichhenkham` (`MALICHHEN`, `MABENHNHAN`, `MABACSI`, `MALICHTRUC`, `NGAYHEN`, `GIOHEN`, `LYDOKHAM`, `NGAYTAO`, `TRANGTHAI`, `TRANGTHAIXOA`) VALUES
-('LH001', 'BN001', 'BS001', 'LT001', '2026-09-18', '08:00:00', 'Đau thắt ngực khi gắng sức, chóng mặt', '2026-09-18 01:33:16', 'HoanTat', 0),
-('LH002', 'BN002', 'BS002', 'LT002', '2026-09-18', '08:30:00', 'Đau rát vùng thượng vị nhiều ngày qua', '2026-09-18 01:33:16', 'DaDen', 0),
-('LH003', 'BN003', 'BS003', 'LT003', '2026-09-18', '14:00:00', 'Sốt cao, ho có đờm', '2026-09-18 01:33:16', 'HoanTat', 0),
-('LH005', 'BN001', 'BS003', 'LT004', '2026-10-10', '07:30:00', 'scavdsbfd', '2026-10-10 06:40:10', 'DaDat', 0),
-('LH006', 'BN004', 'BS003', 'LT004', '2026-10-10', '07:30:00', 'csavdsbf', '2026-10-10 06:40:39', 'DaDat', 0),
-('LH007', 'BN002', 'BS003', 'LT004', '2026-10-10', '07:30:00', 'scavds', '2026-10-10 12:35:47', 'DaDat', 0),
-('LH008', 'BN003', 'BS003', 'LT004', '2026-10-10', '07:30:00', 'scavds', '2026-10-10 12:43:38', 'DaDat', 0),
-('LH009', 'BN001', 'BS002', 'LT005', '2026-10-14', '07:30:00', 'scavdsb', '2026-10-14 00:41:12', 'HoanTat', 0),
-('LH010', 'BN001', 'BS002', 'LT006', '2026-10-16', '07:30:00', 'svdsfd', '2026-10-16 00:53:46', 'DaDat', 0),
-('LH011', 'BN007', 'BS002', 'LT007', '2026-10-18', '07:30:00', 'savdsbf', '2026-10-18 10:20:52', 'HoanTat', 0),
-('LH012', 'BN007', 'BS001', 'LT008', '2026-10-18', '07:30:00', 'svdsfbd', '2026-10-18 10:34:33', 'HoanTat', 0),
-('LH013', 'BN001', 'BS001', 'LT009', '2026-10-21', '07:30:00', 'sdafsd', '2026-10-21 03:45:05', 'HoanTat', 0),
-('LH014', 'BN008', 'BS002', 'LT010', '2026-10-25', '07:30:00', 'Abc', '2026-10-25 07:28:35', 'HoanTat', 0),
-('LH015', 'BN007', 'BS001', 'LT011', '2026-10-25', '07:30:00', 'fadsfbg', '2026-10-25 11:57:34', 'DaHuy', 0),
-('LH016', 'BN007', 'BS001', 'LT011', '2026-10-25', '07:30:00', 'fegwr', '2026-10-25 13:50:30', 'HoanTat', 0),
-('LH017', 'BN007', 'BS002', 'LT010', '2026-10-25', '07:30:00', 'Khám bệnh theo yêu cầu', '2026-10-25 14:15:12', 'HoanTat', 0),
-('LH018', 'BN007', 'BS002', 'LT012', '2026-10-25', '07:30:00', 'Khám bệnh theo yêu cầu', '2026-10-25 14:28:36', 'DaDen', 0);
+('LH001', 'BN001', 'BS001', 'LT001', '2026-09-18', '08:00:00', 'Đau thắt ngực khi gắng sức, chóng mặt', '2026-09-18 01:33:16', 'COMPLETED', 0),
+('LH002', 'BN002', 'BS002', 'LT002', '2026-09-18', '08:30:00', 'Đau rát vùng thượng vị nhiều ngày qua', '2026-09-18 01:33:16', 'ARRIVED', 0),
+('LH003', 'BN003', 'BS003', 'LT003', '2026-09-18', '14:00:00', 'Sốt cao, ho có đờm', '2026-09-18 01:33:16', 'COMPLETED', 0),
+('LH005', 'BN001', 'BS003', 'LT004', '2026-10-10', '07:30:00', 'scavdsbfd', '2026-10-10 06:40:10', 'BOOKED', 0),
+('LH006', 'BN004', 'BS003', 'LT004', '2026-10-10', '07:30:00', 'csavdsbf', '2026-10-10 06:40:39', 'BOOKED', 0),
+('LH007', 'BN002', 'BS003', 'LT004', '2026-10-10', '07:30:00', 'scavds', '2026-10-10 12:35:47', 'BOOKED', 0),
+('LH008', 'BN003', 'BS003', 'LT004', '2026-10-10', '07:30:00', 'scavds', '2026-10-10 12:43:38', 'BOOKED', 0),
+('LH009', 'BN001', 'BS002', 'LT005', '2026-10-14', '07:30:00', 'scavdsb', '2026-10-14 00:41:12', 'COMPLETED', 0),
+('LH010', 'BN001', 'BS002', 'LT006', '2026-10-16', '07:30:00', 'svdsfd', '2026-10-16 00:53:46', 'BOOKED', 0),
+('LH011', 'BN007', 'BS002', 'LT007', '2026-10-18', '07:30:00', 'savdsbf', '2026-10-18 10:20:52', 'COMPLETED', 0),
+('LH012', 'BN007', 'BS001', 'LT008', '2026-10-18', '07:30:00', 'svdsfbd', '2026-10-18 10:34:33', 'COMPLETED', 0),
+('LH013', 'BN001', 'BS001', 'LT009', '2026-10-21', '07:30:00', 'sdafsd', '2026-10-21 03:45:05', 'COMPLETED', 0),
+('LH014', 'BN008', 'BS002', 'LT010', '2026-10-25', '07:30:00', 'Abc', '2026-10-25 07:28:35', 'COMPLETED', 0),
+('LH015', 'BN007', 'BS001', 'LT011', '2026-10-25', '07:30:00', 'fadsfbg', '2026-10-25 11:57:34', 'CANCELLED', 0),
+('LH016', 'BN007', 'BS001', 'LT011', '2026-10-25', '07:30:00', 'fegwr', '2026-10-25 13:50:30', 'COMPLETED', 0),
+('LH017', 'BN007', 'BS002', 'LT010', '2026-10-25', '07:30:00', 'Khám bệnh theo yêu cầu', '2026-10-25 14:15:12', 'COMPLETED', 0),
+('LH018', 'BN007', 'BS002', 'LT012', '2026-10-25', '07:30:00', 'Khám bệnh theo yêu cầu', '2026-10-25 14:28:36', 'ARRIVED', 0);
 
 -- --------------------------------------------------------
 
@@ -509,6 +502,7 @@ CREATE TABLE `nguoidung` (
 -- Dumping data for table `nguoidung`
 --
 
+-- Password123
 INSERT INTO `nguoidung` (`MANGUOIDUNG`, `TENDANGNHAP`, `MATKHAU`, `HOTEN`, `EMAIL`, `SODIENTHOAI`, `VAITRO`, `TRANGTHAI`, `TRANGTHAIXOA`, `NGAYTAO`, `NGAYCAPNHAT`, `GOOGLE_ID`) VALUES
 ('ND00010', '0816808776', '$2a$10$f66i7udTOc4GVPQfEC3kXOig0Q21gm7G4zOYkqyAnjQyeVHZLj8yS', 'Gia Huy Võ', 'giahuya6k5@gmail.com', '0816808776', 'PATIENT', 'ACTIVE', 0, '2026-10-16 00:41:49', '2026-10-25 05:25:20', NULL),
 ('ND00011', '0886121849', '$2a$10$GE2fn6xNtKvoF20K0Ol84.qztAyQZh4l1orDu/4XoCdAHooMkugby', 'Tăng Huỳnh Quốc Khánh', 'quockhanhtanghuynh@gmail.com', '0886121849', 'PATIENT', 'ACTIVE', 0, '2026-10-25 03:47:39', '2026-10-25 03:47:39', '103289369891999916708'),

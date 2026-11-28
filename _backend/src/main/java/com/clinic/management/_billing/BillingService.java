@@ -1,5 +1,6 @@
 package com.clinic.management._billing;
 
+import com.clinic.management.common.enums.InvoiceItemType;
 import com.clinic.management._doctor.entities.Doctor;
 import com.clinic.management._doctor.repositories.DoctorRepository;
 import com.clinic.management._medical_record.MedicalRecord;
@@ -15,8 +16,14 @@ import com.clinic.management._service_catalog.ServiceCatalog;
 import com.clinic.management._service_catalog.ServiceCatalogRepository;
 import com.clinic.management._staff.entities.Staff;
 import com.clinic.management._staff.repositories.StaffRepository;
+import com.clinic.management.common.enums.PaymentMethod;
+import com.clinic.management.common.enums.PaymentStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -26,9 +33,6 @@ import java.util.Optional;
 
 @Service
 public class BillingService {
-
-    public static final String STATUS_UNPAID = "ChuaThanhToan";
-    public static final String STATUS_PAID = "DaThanhToan";
 
     private final InvoiceRepository invoiceRepository;
     private final InvoiceDetailRepository invoiceDetailRepository;
@@ -59,6 +63,33 @@ public class BillingService {
         this.serviceAssignmentRepository = serviceAssignmentRepository;
         this.serviceCatalogRepository = serviceCatalogRepository;
         this.prescriptionRepository = prescriptionRepository;
+    }
+
+    public Page<Invoice> findAll(
+            int page,
+            int size,
+            PaymentStatus status,
+            PaymentMethod method,
+            String search
+    ) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        return invoiceRepository.findAll((root, query, cb) -> cb.and(
+                cb.isFalse(root.get("deleted")),
+                status == null
+                        ? cb.conjunction()
+                        : cb.equal(root.get("paymentStatus"), status),
+                method == null
+                        ? cb.conjunction()
+                        : cb.equal(root.get("paymentMethod"), method),
+                search == null || search.isBlank()
+                        ? cb.conjunction()
+                        : cb.or(
+                            cb.like(cb.lower(root.get("id")), "%" + search.trim().toLowerCase() + "%"),
+                            cb.like(cb.lower(root.get("medicalRecordId")), "%" + search.trim().toLowerCase() + "%"),
+                            cb.like(cb.lower(root.get("staffId")), "%" + search.trim().toLowerCase() + "%")
+                        )
+        ), pageable);
     }
 
     public List<Invoice> listUnpaid() {
@@ -121,15 +152,17 @@ public class BillingService {
                 BigDecimal fee = doctor.getExaminationFee() == null ? BigDecimal.ZERO : doctor.getExaminationFee();
                 String degree = doctor.getAcademicDegree() == null ? "" : " " + doctor.getAcademicDegree();
                 String doctorName = doctor.getUser() == null ? doctor.getId() : doctor.getUser().getFullName();
-                InvoiceDetail feeRow = new InvoiceDetail();
-                feeRow.setId(String.format("CTHD%03d", nextDetailSeq++));
-                feeRow.setItemType("PhiKham");
-                feeRow.setItemId(doctor.getId());
-                feeRow.setItemName("Công khám" + degree + " " + doctorName);
-                feeRow.setQuantity(1);
-                feeRow.setUnitPrice(fee);
-                feeRow.setTotalPrice(fee);
-                feeRow.setNote("Tiền khám theo bác sĩ");
+
+                InvoiceDetail feeRow = InvoiceDetail.builder()
+                        .id(String.format("CTHD%03d", nextDetailSeq++))
+                        .itemType(InvoiceItemType.EXAMINATION_FEE)
+                        .itemId(doctor.getId())
+                        .itemName("Công khám" + degree + " " + doctorName)
+                        .quantity(1)
+                        .unitPrice(fee)
+                        .totalPrice(fee)
+                        .note("Tiền khám theo bác sĩ")
+                        .build();
                 details.add(feeRow);
             }
         }
@@ -145,15 +178,17 @@ public class BillingService {
                     ? assignment.getUnitPrice()
                     : (catalog != null && catalog.getPrice() != null ? catalog.getPrice() : BigDecimal.ZERO);
             int qty = assignment.getQuantity() == null ? 1 : assignment.getQuantity();
-            InvoiceDetail row = new InvoiceDetail();
-            row.setId(String.format("CTHD%03d", nextDetailSeq++));
-            row.setItemType("DichVu");
-            row.setItemId(assignment.getServiceId());
-            row.setItemName(name);
-            row.setQuantity(qty);
-            row.setUnitPrice(unitPrice);
-            row.setTotalPrice(unitPrice.multiply(BigDecimal.valueOf(qty)));
-            row.setNote("Chỉ định " + assignment.getId());
+
+            InvoiceDetail row = InvoiceDetail.builder()
+                    .id(String.format("CTHD%03d", nextDetailSeq++))
+                    .itemType(InvoiceItemType.SERVICE)
+                    .itemId(assignment.getServiceId())
+                    .itemName(name)
+                    .quantity(qty)
+                    .unitPrice(unitPrice)
+                    .totalPrice(unitPrice.multiply(BigDecimal.valueOf(qty)))
+                    .note("Chỉ định " + assignment.getId())
+                    .build();
             details.add(row);
         }
 
@@ -173,15 +208,16 @@ public class BillingService {
                 }
             }
             if (medicineTotal.compareTo(BigDecimal.ZERO) > 0) {
-                InvoiceDetail row = new InvoiceDetail();
-                row.setId(String.format("CTHD%03d", nextDetailSeq++));
-                row.setItemType("Thuoc");
-                row.setItemId(prescription.getId());
-                row.setItemName("Tiền đơn thuốc điều trị ngoại trú");
-                row.setQuantity(1);
-                row.setUnitPrice(medicineTotal);
-                row.setTotalPrice(medicineTotal);
-                row.setNote("Tổng tiền thuốc theo khoản " + prescription.getId());
+                InvoiceDetail row = InvoiceDetail.builder()
+                        .id(String.format("CTHD%03d", nextDetailSeq++))
+                        .itemType(InvoiceItemType.MEDICINE)
+                        .itemId(prescription.getId())
+                        .itemName("Tiền đơn thuốc điều trị ngoại trú")
+                        .quantity(1)
+                        .unitPrice(medicineTotal)
+                        .totalPrice(medicineTotal)
+                        .note("Tổng tiền thuốc theo khoản " + prescription.getId())
+                        .build();
                 details.add(row);
             }
         }
@@ -203,7 +239,7 @@ public class BillingService {
         invoice.setTotal(total);
         invoice.setAmountGiven(BigDecimal.ZERO);
         invoice.setChangeAmount(BigDecimal.ZERO);
-        invoice.setPaymentStatus(STATUS_UNPAID); // BR-052
+        invoice.setPaymentStatus(PaymentStatus.UNPAID); // BR-052
         invoice.setCreatedAt(LocalDateTime.now());
         invoice.setDeleted(false);
         invoice = invoiceRepository.save(invoice);
@@ -229,12 +265,13 @@ public class BillingService {
         if (Boolean.TRUE.equals(invoice.getDeleted())) {
             throw new IllegalArgumentException("Hóa đơn " + invoice.getId() + " đã bị xóa.");
         }
-        if (!STATUS_UNPAID.equals(invoice.getPaymentStatus())) {
+        if (invoice.getPaymentStatus() != PaymentStatus.UNPAID) {
             throw new IllegalArgumentException(
                     "BR-056: Chỉ hóa đơn chưa thanh toán mới được thanh toán (trạng thái hiện tại: "
                             + invoice.getPaymentStatus() + ").");
         }
-        String method = normalizeMethod(request.getMethod());
+
+        PaymentMethod method = parsePaymentMethod(request.getMethod());
         BigDecimal given = request.getAmountGiven();
         if (given == null) {
             throw new IllegalArgumentException("BR-057: Số tiền khách đưa không được để trống.");
@@ -248,8 +285,9 @@ public class BillingService {
         invoice.setPaymentMethod(method);
         invoice.setAmountGiven(given);
         invoice.setChangeAmount(given.subtract(invoice.getTotal()));
-        invoice.setPaymentStatus(STATUS_PAID); // BR-059
+        invoice.setPaymentStatus(PaymentStatus.PAID); // BR-059
         invoice.setPaidAt(LocalDateTime.now());
+
         if (request.getStaffId() != null && !request.getStaffId().isBlank()) {
             String resolvedStaffId = request.getStaffId();
             Optional<Staff> staffOpt = staffRepository.findById(resolvedStaffId)
@@ -264,30 +302,18 @@ public class BillingService {
         return invoiceRepository.save(invoice);
     }
 
-    private String normalizeMethod(String method) {
-        if (method == null || method.isBlank()) {
+    private PaymentMethod parsePaymentMethod(String rawMethod) {
+        if (rawMethod == null || rawMethod.isBlank()) {
             throw new IllegalArgumentException(
                     "BR-058: Phương thức thanh toán không được để trống. Chỉ chấp nhận CASH hoặc VNPAY.");
         }
-        switch (method.trim().toUpperCase()) {
-            case "CASH":
-            case "TIENMAT":
-                return "TienMat";
-            case "VNPAY":
-            case "VNPAY_SANDBOX":
-            case "VNPAY-QR":
-                return "VNPAY";
-            case "BANK_TRANSFER":
-            case "CHUYENKHOAN":
-                return "ChuyenKhoan";
-            case "CARD":
-            case "THE":
-                return "The";
-            default:
-                throw new IllegalArgumentException(
-                        "BR-058: Phương thức thanh toán không hợp lệ: " + method
-                                + ". Chỉ chấp nhận CASH hoặc VNPAY.");
-        }
+        return switch (rawMethod.trim().toUpperCase()) {
+            case "CASH", "TIENMAT" -> PaymentMethod.CASH;
+            case "VNPAY", "VNPAY_SANDBOX", "VNPAY-QR" -> PaymentMethod.VNPAY;
+            default -> throw new IllegalArgumentException(
+                    "BR-058: Phương thức thanh toán không hợp lệ: " + rawMethod
+                            + ". Chỉ chấp nhận Tiền mặt (CASH) hoặc VNPAY.");
+        };
     }
 
     private BigDecimal unitPriceTimesQty(BigDecimal unitPrice, Integer qty) {

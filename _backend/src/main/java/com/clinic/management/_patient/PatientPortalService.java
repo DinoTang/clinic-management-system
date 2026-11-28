@@ -1,5 +1,6 @@
 package com.clinic.management._patient;
 
+import com.clinic.management.common.enums.InvoiceItemType;
 import com.clinic.management._appointment.Appointment;
 import com.clinic.management._appointment.AppointmentRepository;
 import com.clinic.management._billing.Invoice;
@@ -23,6 +24,8 @@ import com.clinic.management._schedule.DoctorSchedule;
 import com.clinic.management._schedule.DoctorScheduleRepository;
 import com.clinic.management._user.entities.User;
 import com.clinic.management._user.repositories.UserRepository;
+import com.clinic.management.common.enums.AppointmentStatus;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -164,15 +167,15 @@ public class PatientPortalService {
         if (!Objects.equals(appointment.getPatientId(), patientId)) {
             throw new IllegalArgumentException("Lịch hẹn không thuộc hồ sơ bệnh nhân này.");
         }
-        if (STATUS_CANCELLED.equalsIgnoreCase(appointment.getStatus())) {
+        if (appointment.getStatus() == AppointmentStatus.CANCELLED) {
             return toAppointment(appointment);
         }
-        if (!"DaDat".equalsIgnoreCase(appointment.getStatus())) {
+        if (appointment.getStatus() != AppointmentStatus.BOOKED) {
             throw new IllegalStateException(
                     "Lịch hẹn đã được tiếp đón, vui lòng liên hệ quầy lễ tân để thay đổi.");
         }
 
-        appointment.setStatus(STATUS_CANCELLED);
+        appointment.setStatus(AppointmentStatus.CANCELLED);
         appointmentRepository.save(appointment);
         return toAppointment(appointment);
     }
@@ -244,7 +247,10 @@ public class PatientPortalService {
                 ? null
                 : scheduleRepository.findById(appointment.getScheduleId()).orElse(null);
         Doctor doctor = schedule != null ? schedule.getDoctor() : findDoctor(appointment.getDoctorId());
-        String roomId = schedule != null ? schedule.getRoomId() : null;
+        
+        // Lấy roomId và roomName ban đầu từ schedule (kiểm tra null an toàn)
+        String roomId = (schedule != null && schedule.getRoom() != null) ? schedule.getRoom().getId() : null;
+        String roomName = (schedule != null && schedule.getRoom() != null) ? schedule.getRoom().getRoomName() : null;
 
         Reception reception = receptionRepository
                 .findByAppointmentIdAndDeletedFalse(appointment.getId())
@@ -255,12 +261,9 @@ public class PatientPortalService {
         Integer queueNumber = reception != null ? reception.getQueueNumber() : null;
         String queueStatus = reception != null ? reception.getQueueStatus() : null;
 
+        // Nếu reception có chỉ định phòng khám riêng thì ưu tiên lấy theo reception
         if (reception != null && reception.getRoomId() != null) {
             roomId = reception.getRoomId();
-        }
-
-        String roomName = null;
-        if (roomId != null) {
             roomName = roomRepository.findById(roomId)
                     .map(Room::getRoomName)
                     .orElse(roomId);
@@ -341,7 +344,7 @@ public class PatientPortalService {
                 .filter(d -> !Boolean.TRUE.equals(d.getDeleted()))
                 .map(d -> new PatientPortalDtos.InvoiceLineDto(
                         d.getItemName(),
-                        d.getItemType(),
+                        d.getItemType() != null ? d.getItemType().name() : null,
                         d.getQuantity(),
                         d.getUnitPrice(),
                         d.getTotalPrice()
@@ -351,12 +354,13 @@ public class PatientPortalService {
         return new PatientPortalDtos.InvoiceDto(
                 invoice.getId(),
                 invoice.getTotal(),
-                invoice.getPaymentStatus(),
-                invoice.getPaymentMethod(),
+                invoice.getPaymentStatus() != null ? invoice.getPaymentStatus().name() : null,
+                invoice.getPaymentMethod() != null ? invoice.getPaymentMethod().name() : null,
                 invoice.getPaidAt(),
                 invoice.getCreatedAt(),
                 items
         );
+
     }
 
     private Doctor findDoctor(String doctorId) {

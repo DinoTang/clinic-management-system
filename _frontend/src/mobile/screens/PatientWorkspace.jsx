@@ -763,7 +763,10 @@ function RecordsPage({ Icon, onNavigate, initialTab = "visits", patientId }) {
         ))}
         {tab === "invoices" && invoices.map((record) => {
           const invoice = record.invoice;
-          const paid = invoice.paymentStatus === "DaThanhToan";
+          const paid =
+            invoice.paymentStatus === "PAID" ||
+            invoice.paymentStatus === "DaThanhToan" ||
+            invoice.paymentStatus === "Đã thanh toán";
           return (
             <article className="workspace-card invoice-card" key={invoice.id}>
               <div className="invoice-card-heading">

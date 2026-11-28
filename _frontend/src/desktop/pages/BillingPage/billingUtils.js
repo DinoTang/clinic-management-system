@@ -5,6 +5,16 @@
 export const formatVnd = (value) =>
   `${new Intl.NumberFormat("vi-VN").format(Number(value) || 0)} ₫`;
 
+export const isInvoicePaid = (status) =>
+  status === "PAID" ||
+  status === "DaThanhToan" ||
+  status === "Đã thanh toán";
+
+export const isVnpayMethod = (method) =>
+  method === "VNPAY" ||
+  method === "VNPAY_SANDBOX" ||
+  method === "VNPAY Sandbox";
+
 /** Chuyển tiếng Việt có dấu thành không dấu chữ in hoa cho chuỗi QR / VietQR / MoMo */
 export function removeVietnameseTones(str) {
   if (!str) return "";

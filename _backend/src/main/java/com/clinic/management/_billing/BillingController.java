@@ -2,6 +2,9 @@ package com.clinic.management._billing;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page;
+import com.clinic.management.common.enums.PaymentMethod;
+import com.clinic.management.common.enums.PaymentStatus;
 
 import com.clinic.management._billing.vnpay.VNPayService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -9,17 +12,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Billing API — theo _backend/docs/api/api-contract.md:
- *   GET    /api/billing/unpaid
- *   GET    /api/billing/invoices/{id}
- *   PUT    /api/billing/invoices/{id}/payment
- * Alias (team-task-assignment.md §5.5):
- *   POST   /api/invoices
- *   GET    /api/invoices/{id}
- *   PUT    /api/invoices/{id}/payment
- * Lỗi nghiệp vụ (BR-xxx) ném IllegalArgumentException → GlobalExceptionHandler → HTTP 400 {message}.
- */
 @RestController
 @RequestMapping("/api")
 public class BillingController {
@@ -34,6 +26,25 @@ public class BillingController {
         this.vnPayService = vnPayService;
     }
 
+    @GetMapping({"/billing/invoices/paginate", "/invoices/paginate"})
+    public Page<Invoice> listInvoicesPaginate(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String method,
+            @RequestParam(required = false) String search
+    ) {
+        PaymentStatus paymentStatus = (status != null && !status.isBlank() && !"all".equalsIgnoreCase(status))
+                ? parsePaymentStatus(status)
+                : null;
+
+        PaymentMethod paymentMethod = (method != null && !method.isBlank() && !"all".equalsIgnoreCase(method))
+                ? parsePaymentMethod(method)
+                : null;
+
+        return billingService.findAll(page, size, paymentStatus, paymentMethod, search);
+    }
+
     @GetMapping("/billing/unpaid")
     public List<Invoice> listUnpaid() {
         return billingService.listUnpaid();
@@ -42,14 +53,38 @@ public class BillingController {
     @GetMapping({"/billing/invoices", "/invoices"})
     public List<Invoice> listInvoices(@RequestParam(required = false) String status) {
         if (status != null && !status.isBlank()) {
-            String dbStatus = "DaThanhToan".equalsIgnoreCase(status) || "PAID".equalsIgnoreCase(status)
-                    ? "DaThanhToan"
-                    : ("ChuaThanhToan".equalsIgnoreCase(status) || "UNPAID".equalsIgnoreCase(status)
-                    ? "ChuaThanhToan"
-                    : status);
-            return invoiceRepository.findByPaymentStatusAndDeletedFalseOrderByCreatedAtDesc(dbStatus);
+            return invoiceRepository.findByPaymentStatusAndDeletedFalseOrderByCreatedAtDesc(parsePaymentStatus(status));
         }
         return invoiceRepository.findByDeletedFalseOrderByCreatedAtDesc();
+    }
+
+    private PaymentStatus parsePaymentStatus(String status) {
+        if ("DaThanhToan".equalsIgnoreCase(status) || "PAID".equalsIgnoreCase(status)) {
+            return PaymentStatus.PAID;
+        }
+        if ("ChuaThanhToan".equalsIgnoreCase(status) || "UNPAID".equalsIgnoreCase(status)) {
+            return PaymentStatus.UNPAID;
+        }
+        if ("DaHuy".equalsIgnoreCase(status) || "CANCELLED".equalsIgnoreCase(status)) {
+            return PaymentStatus.CANCELLED;
+        }
+        return PaymentStatus.valueOf(status.trim().toUpperCase());
+    }
+
+    private PaymentMethod parsePaymentMethod(String method) {
+        if ("TienMat".equalsIgnoreCase(method) || "CASH".equalsIgnoreCase(method)) {
+            return PaymentMethod.CASH;
+        }
+        if ("VNPAY".equalsIgnoreCase(method) || "VNPAY_SANDBOX".equalsIgnoreCase(method)) {
+            return PaymentMethod.VNPAY;
+        }
+        if ("ChuyenKhoan".equalsIgnoreCase(method) || "TRANSFER".equalsIgnoreCase(method)) {
+            return PaymentMethod.TRANSFER;
+        }
+        if ("The".equalsIgnoreCase(method) || "CARD".equalsIgnoreCase(method)) {
+            return PaymentMethod.CARD;
+        }
+        return PaymentMethod.valueOf(method.trim().toUpperCase());
     }
 
     @GetMapping({"/billing/invoices/{id}", "/invoices/{id}"})
@@ -117,7 +152,7 @@ public class BillingController {
             // Tự động thanh toán hóa đơn nếu chưa thanh toán
             if (invoiceId != null) {
                 billingService.findById(invoiceId).ifPresent(inv -> {
-                    if ("ChuaThanhToan".equals(inv.getPaymentStatus())) {
+                    if (inv.getPaymentStatus() == PaymentStatus.UNPAID) {
                         PaymentRequest pr = new PaymentRequest();
                         pr.setMethod("VNPAY");
                         pr.setAmountGiven(inv.getTotal());

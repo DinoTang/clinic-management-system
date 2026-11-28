@@ -38,21 +38,29 @@ export default function InvoiceBreakdownTable({
                     )}
                   </td>
                   <td>
-                    <span
-                      className={`item-type-tag ${
-                        row.itemType === "PhiKham"
-                          ? "phikham"
-                          : row.itemType === "DichVu"
-                            ? "dichvu"
-                            : "thuoc"
-                      }`}
-                    >
-                      {row.itemType === "PhiKham"
-                        ? "Công khám"
-                        : row.itemType === "DichVu"
-                          ? "Cận lâm sàng"
-                          : "Thuốc"}
-                    </span>
+                    {(() => {
+                      const isExam =
+                        row.itemType === "EXAMINATION_FEE" ||
+                        row.itemType === "PhiKham" ||
+                        row.itemType === "Phí khám";
+                      const isService =
+                        row.itemType === "SERVICE" ||
+                        row.itemType === "DichVu" ||
+                        row.itemType === "Dịch vụ";
+                      return (
+                        <span
+                          className={`item-type-tag ${
+                            isExam ? "phikham" : isService ? "dichvu" : "thuoc"
+                          }`}
+                        >
+                          {isExam
+                            ? "Công khám"
+                            : isService
+                              ? "Cận lâm sàng"
+                              : "Thuốc"}
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td style={{ textAlign: "center" }}>{row.quantity}</td>
                   <td style={{ textAlign: "right" }}>

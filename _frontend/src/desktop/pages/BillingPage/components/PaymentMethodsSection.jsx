@@ -1,5 +1,5 @@
 import { QRCodeCanvas } from "qrcode.react";
-import { formatVnd } from "../billingUtils.js";
+import { formatVnd, isInvoicePaid, isVnpayMethod } from "../billingUtils.js";
 import { VNPAY_TEST_CARD } from "../vnpayHelper.js";
 
 export default function PaymentMethodsSection({
@@ -20,10 +20,8 @@ export default function PaymentMethodsSection({
 }) {
   if (!selectedInvoice) return null;
 
-  if (selectedInvoice.paymentStatus === "DaThanhToan") {
-    const isVnpay =
-      selectedInvoice.paymentMethod === "VNPAY" ||
-      selectedInvoice.paymentMethod === "VNPAY Sandbox";
+  if (isInvoicePaid(selectedInvoice.paymentStatus)) {
+    const isVnpay = isVnpayMethod(selectedInvoice.paymentMethod);
 
     return (
       <div

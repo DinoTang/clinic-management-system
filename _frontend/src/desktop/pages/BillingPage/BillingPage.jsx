@@ -1,5 +1,6 @@
 import "../../styles/billing.css";
 import "../../styles/desktop-schedule.css";
+import { isInvoicePaid } from "./billingUtils.js";
 import { useBilling } from "./useBilling.js";
 
 // Sub-components chuẩn React
@@ -108,7 +109,7 @@ function BillingPage() {
               >
                 Chi Tiết Viện Phí & Thu Ngân
               </h2>
-              {selectedInvoice.paymentStatus === "DaThanhToan" && (
+              {isInvoicePaid(selectedInvoice.paymentStatus) && (
                 <button
                   type="button"
                   className="btn btn-primary"
