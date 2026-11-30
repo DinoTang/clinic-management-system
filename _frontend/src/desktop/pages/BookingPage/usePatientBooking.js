@@ -156,7 +156,7 @@ export function usePatientBooking(patientProfile = null) {
       appointmentDate: examinationDate,
       appointmentTime: selectedSchedule.startTime,
       reason: reason || "Khám bệnh theo yêu cầu",
-      status: "DaDat",
+      status: "BOOKED",
     };
 
     setLoading(true);

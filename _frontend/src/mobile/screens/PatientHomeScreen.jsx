@@ -10,13 +10,28 @@ const terminalStatuses = [
   "CANCELLED",
   "REJECTED",
   "NO_SHOW",
+  "Hoàn tất",
+  "Đã hủy",
+  "Không đến",
 ];
 
 const upcomingStatusLabels = {
   DaDat: "Đã đặt lịch",
+  BOOKED: "Đã đặt lịch",
+  "Đã đặt": "Đã đặt lịch",
   DaDen: "Đã tiếp đón",
+  ARRIVED: "Đã tiếp đón",
+  "Đã đến": "Đã tiếp đón",
+  EXAMINED: "Đã khám",
+  "Đã khám": "Đã khám",
   HoanTat: "Hoàn tất khám",
+  COMPLETED: "Hoàn tất khám",
+  "Hoàn tất": "Hoàn tất khám",
   DaHuy: "Đã hủy",
+  CANCELLED: "Đã hủy",
+  "Đã hủy": "Đã hủy",
+  NO_SHOW: "Không đến",
+  "Không đến": "Không đến",
 };
 
 function hhmm(value) {
@@ -58,7 +73,13 @@ function PatientHomeScreen({ onNavigate, Icon, doctorGender = "MALE", patientId 
             .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
           const next = upcoming[0] || null;
           setNextAppointment(next);
-          if (next && (next.queueNumber != null || next.status === "DaDen")) {
+          if (
+            next &&
+            (next.queueNumber != null ||
+              next.status === "DaDen" ||
+              next.status === "ARRIVED" ||
+              next.status === "Đã đến")
+          ) {
             setShowQr(false);
           }
           setLoading(false);
@@ -183,12 +204,21 @@ function PatientHomeScreen({ onNavigate, Icon, doctorGender = "MALE", patientId 
                 <Icon name="chevron" size={21} />
               </span>
             </button>
-            {(nextAppointment.queueNumber != null || nextAppointment.status === "DaDen") ? (
+            {(nextAppointment.queueNumber != null ||
+              nextAppointment.status === "DaDen" ||
+              nextAppointment.status === "ARRIVED" ||
+              nextAppointment.status === "Đã đến") ? (
               <div className="queue-ticket-card">
                 <div className="queue-ticket-header">
                   <span className="queue-ticket-pill">
                     <span className="queue-pulse-dot" />
-                    {(nextAppointment.status === "HoanTat" || nextAppointment.status === "COMPLETED" || nextAppointment.queueStatus === "DaKham" || nextAppointment.queueStatus === "HoanTat")
+                    {(nextAppointment.status === "HoanTat" ||
+                      nextAppointment.status === "COMPLETED" ||
+                      nextAppointment.status === "Hoàn tất" ||
+                      nextAppointment.status === "EXAMINED" ||
+                      nextAppointment.status === "Đã khám" ||
+                      nextAppointment.queueStatus === "DaKham" ||
+                      nextAppointment.queueStatus === "HoanTat")
                       ? "Đã hoàn tất khám"
                       : nextAppointment.queueStatus === "DangKham"
                       ? "Đang khám"

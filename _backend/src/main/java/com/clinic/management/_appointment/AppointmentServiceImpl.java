@@ -1,5 +1,7 @@
 package com.clinic.management._appointment;
 
+import com.clinic.management._email.EmailService;
+import com.clinic.management._patient.Patient;
 import com.clinic.management._patient.PatientRepository;
 import com.clinic.management._reception.Reception;
 import com.clinic.management._reception.ReceptionRepository;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
@@ -29,6 +32,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final DoctorScheduleRepository scheduleRepository;
     private final PatientRepository patientRepository;
     private final ReceptionRepository receptionRepository;
+    private final EmailService emailService;
 
     private synchronized String generateNextAppointmentId() {
         String latestId = appointmentRepository.findLatestAppointmentId();
@@ -115,9 +119,8 @@ public class AppointmentServiceImpl implements AppointmentService {
                 || appointment.getAppointmentTime() == null) {
             throw new IllegalArgumentException("Bệnh nhân, bác sĩ, ca trực, ngày và giờ hẹn là bắt buộc.");
         }
-        if (patientRepository.findByIdAndDeletedFalse(appointment.getPatientId()).isEmpty()) {
-            throw new IllegalArgumentException("Không tìm thấy bệnh nhân: " + appointment.getPatientId());
-        }
+        Patient patient = patientRepository.findByIdAndDeletedFalse(appointment.getPatientId())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy bệnh nhân: " + appointment.getPatientId()));
 
         DoctorSchedule schedule = scheduleRepository.findById(appointment.getScheduleId())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin ca trực: " + appointment.getScheduleId()));
@@ -164,7 +167,67 @@ public class AppointmentServiceImpl implements AppointmentService {
             scheduleRepository.save(schedule);
         }
 
+        emailService.sendBookingConfirmationEmail(buildBookingEmailPayload(savedAppointment, patient, schedule));
+
         return savedAppointment;
+    }
+
+    private EmailService.BookingEmailPayload buildBookingEmailPayload(
+            Appointment appointment,
+            Patient patient,
+            DoctorSchedule schedule
+    ) {
+        String toEmail = (patient.getEmail() != null && !patient.getEmail().isBlank())
+                ? patient.getEmail()
+                : (patient.getUser() != null ? patient.getUser().getEmail() : null);
+
+        String patientName = (patient.getFullName() != null && !patient.getFullName().isBlank())
+                ? patient.getFullName()
+                : (patient.getUser() != null ? patient.getUser().getFullName() : patient.getId());
+
+        String doctorName = (schedule.getDoctor() != null && schedule.getDoctor().getUser() != null)
+                ? schedule.getDoctor().getUser().getFullName()
+                : appointment.getDoctorId();
+
+        String specialtyName = (schedule.getDoctor() != null && schedule.getDoctor().getSpecialty() != null)
+                ? schedule.getDoctor().getSpecialty().getName()
+                : "";
+
+        String roomDisplay = "";
+        if (schedule.getRoom() != null) {
+            String roomName = schedule.getRoom().getRoomName() != null
+                    ? schedule.getRoom().getRoomName()
+                    : schedule.getRoom().getId();
+            String roomNum = schedule.getRoom().getRoomNumber() != null
+                    ? " (" + schedule.getRoom().getRoomNumber() + ")"
+                    : "";
+            roomDisplay = roomName + roomNum;
+        }
+
+        DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        DateTimeFormatter timeFmt = DateTimeFormatter.ofPattern("HH:mm");
+        String apptDate = appointment.getAppointmentDate() != null
+                ? appointment.getAppointmentDate().format(dateFmt)
+                : "";
+        String apptTime = appointment.getAppointmentTime() != null
+                ? appointment.getAppointmentTime().format(timeFmt)
+                : "";
+        String shiftWindow = (schedule.getStartTime() != null && schedule.getEndTime() != null)
+                ? schedule.getStartTime().format(timeFmt) + " - " + schedule.getEndTime().format(timeFmt)
+                : "";
+
+        return new EmailService.BookingEmailPayload(
+                toEmail,
+                patientName,
+                appointment.getId(),
+                apptDate,
+                apptTime,
+                shiftWindow,
+                doctorName,
+                specialtyName,
+                roomDisplay,
+                appointment.getReason()
+        );
     }
 
     @Override

@@ -314,8 +314,12 @@ function App() {
               }
 
               // Hoàn tất khám
-              const wasCompleted = prev.status === "HoanTat" || prev.queueStatus === "DaKham";
-              const isNowCompleted = currentStatus === "HoanTat" || currentQueueStatus === "DaKham";
+              const wasCompleted =
+                ["HoanTat", "COMPLETED", "Hoàn tất", "EXAMINED", "Đã khám"].includes(prev.status) ||
+                prev.queueStatus === "DaKham";
+              const isNowCompleted =
+                ["HoanTat", "COMPLETED", "Hoàn tất", "EXAMINED", "Đã khám"].includes(currentStatus) ||
+                currentQueueStatus === "DaKham";
               if (!wasCompleted && isNowCompleted) {
                 Swal.fire({
                   icon: "success",

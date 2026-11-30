@@ -16,34 +16,8 @@ public class AppointmentStatusConverter implements AttributeConverter<Appointmen
         if (dbData == null || dbData.trim().isEmpty()) {
             return null;
         }
-        String normalized = dbData.trim().toUpperCase();
-        switch (normalized) {
-            case "DADAT":
-            case "ĐÃ ĐẶT":
-                return AppointmentStatus.BOOKED;
-            case "DADEN":
-            case "ĐÃ ĐẾN":
-                return AppointmentStatus.ARRIVED;
-            case "DAKHAM":
-            case "ĐÃ KHÁM":
-                return AppointmentStatus.EXAMINED;
-            case "HOANTAT":
-            case "HOÀN TẤT":
-                return AppointmentStatus.COMPLETED;
-            case "DAHUY":
-            case "ĐÃ HỦY":
-            case "ĐÃ HUỶ":
-                return AppointmentStatus.CANCELLED;
-            case "KHONGDEN":
-            case "KHÔNG ĐẾN":
-            case "QUAHAN":
-            case "QUÁ HẠN":
-                return AppointmentStatus.NO_SHOW;
-            default:
-                break;
-        }
         try {
-            return AppointmentStatus.valueOf(normalized);
+            return AppointmentStatus.fromValue(dbData);
         } catch (IllegalArgumentException e) {
             return AppointmentStatus.BOOKED;
         }

@@ -38,9 +38,17 @@ const demoSchedules = [
 
 const statusLabels = {
   DaDat: "Đã đặt lịch",
+  BOOKED: "Đã đặt lịch",
+  "Đã đặt": "Đã đặt lịch",
   DaDen: "Đã tiếp đón",
+  ARRIVED: "Đã tiếp đón",
+  "Đã đến": "Đã tiếp đón",
+  EXAMINED: "Đã khám",
+  "Đã khám": "Đã khám",
   HoanTat: "Hoàn tất khám",
+  "Hoàn tất": "Hoàn tất khám",
   DaHuy: "Đã hủy",
+  "Đã hủy": "Đã hủy",
   PENDING: "Chờ xác nhận",
   CONFIRMED: "Đã xác nhận",
   CHECKED_IN: "Đã đến khám",
@@ -49,13 +57,26 @@ const statusLabels = {
   REJECTED: "Đã từ chối",
   CANCELLED: "Đã hủy",
   NO_SHOW: "Không đến",
+  "Không đến": "Không đến",
 };
 
 const statusClasses = {
   DaDat: "pending",
+  BOOKED: "pending",
+  "Đã đặt": "pending",
   DaDen: "checked_in",
+  ARRIVED: "checked_in",
+  "Đã đến": "checked_in",
+  EXAMINED: "completed",
+  "Đã khám": "completed",
   HoanTat: "completed",
+  COMPLETED: "completed",
+  "Hoàn tất": "completed",
   DaHuy: "cancelled",
+  CANCELLED: "cancelled",
+  "Đã hủy": "cancelled",
+  NO_SHOW: "cancelled",
+  "Không đến": "cancelled",
 };
 
 function statusClass(status) {
@@ -63,13 +84,21 @@ function statusClass(status) {
 }
 
 function isTerminalStatus(status) {
-  return ["HoanTat", "DaHuy", "COMPLETED", "CANCELLED", "REJECTED", "NO_SHOW"].includes(
-    status,
-  );
+  return [
+    "HoanTat",
+    "DaHuy",
+    "COMPLETED",
+    "CANCELLED",
+    "REJECTED",
+    "NO_SHOW",
+    "Hoàn tất",
+    "Đã hủy",
+    "Không đến",
+  ].includes(status);
 }
 
 function isCancellable(status) {
-  return ["DaDat", "PENDING", "CONFIRMED"].includes(status);
+  return ["DaDat", "BOOKED", "Đã đặt", "PENDING", "CONFIRMED"].includes(status);
 }
 
 function hhmm(value) {
@@ -121,8 +150,20 @@ function EmptyState({ title, description, Icon }) {
 function AppointmentCard({ appointment, onCancel, Icon }) {
   const canCancel = isCancellable(appointment.status);
   const [showQr, setShowQr] = useState(false);
-  const isCompleted = appointment.status === "HoanTat" || appointment.status === "COMPLETED" || appointment.queueStatus === "DaKham" || appointment.queueStatus === "HoanTat";
-  const hasQueue = appointment.queueNumber != null || appointment.status === "DaDen" || isCompleted;
+  const isCompleted =
+    appointment.status === "HoanTat" ||
+    appointment.status === "COMPLETED" ||
+    appointment.status === "Hoàn tất" ||
+    appointment.status === "EXAMINED" ||
+    appointment.status === "Đã khám" ||
+    appointment.queueStatus === "DaKham" ||
+    appointment.queueStatus === "HoanTat";
+  const hasQueue =
+    appointment.queueNumber != null ||
+    appointment.status === "DaDen" ||
+    appointment.status === "ARRIVED" ||
+    appointment.status === "Đã đến" ||
+    isCompleted;
   const canShowQr = !isTerminalStatus(appointment.status) && !hasQueue;
   const queueStatusText = isCompleted
     ? "Đã hoàn tất khám"
@@ -284,7 +325,7 @@ function AppointmentPage({ appointments, onNavigate, setAppointments, Icon, show
       setAppointments((current) =>
         current.map((appointment) =>
           appointment.id === target.id
-            ? { ...appointment, status: "DaHuy" }
+            ? { ...appointment, status: "CANCELLED" }
             : appointment,
         ),
       );
