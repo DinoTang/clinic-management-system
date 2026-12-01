@@ -208,6 +208,7 @@ function App() {
   const confirmLogout = () => {
     localStorage.removeItem("clinic-patient-session");
     sessionStorage.removeItem("clinic-patient-session");
+    sessionStorage.removeItem("clinic-staff-session");
     delete axios.defaults.headers.common.Authorization;
     setShowLogoutConfirmation(false);
     setPatientProfile(null);

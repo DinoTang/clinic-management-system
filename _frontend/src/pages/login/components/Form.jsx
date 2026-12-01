@@ -82,6 +82,20 @@ function Form() {
 			} else if (normalizedRole === "DOCTOR") {
 				navigate("/doctor");
 			} else if (normalizedRole === "PATIENT" || data.user.role == USER_ROLE.PATIENT) {
+				sessionStorage.setItem(
+					"clinic-patient-session",
+					JSON.stringify({
+						token: data.token,
+						patient: {
+							patientId: data.patientId,
+							fullName: data.user.fullName,
+							role: data.user.role,
+							phone: data.user.phone,
+							email: data.user.email,
+						},
+					})
+				);
+				localStorage.removeItem("clinic-patient-session");
 				navigate("/patient");
 			} else {
 				navigate("/");
