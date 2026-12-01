@@ -11,7 +11,6 @@ import {
 } from "@boxicons/react";
 import Swal from "sweetalert2";
 import { login as loginApi } from "../../../services/auth/authService.js";
-import ButtonLoginGoogle from "./ButtonLoginGoogle";
 import { USER_STATUS, USER_ROLE } from "../../../enums/index.js";
 import { normalizeRole } from "../../../desktop/roles.js";
 
@@ -169,12 +168,6 @@ function Form() {
 					{loading ? "Đang đăng nhập..." : "Đăng nhập"}
 					<ArrowRightStroke />
 				</button>
-			</div>
-
-			<div className="text-center">--- Hoặc ---</div>
-
-			<div className="flex gap-4 flex-col">
-				<ButtonLoginGoogle/>
 			</div>
 
 			<div className="lg:hidden flex flex-row gap-4 !p-[3rem] text-black items-center justify-center text-sm">
