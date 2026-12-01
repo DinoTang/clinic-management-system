@@ -188,4 +188,52 @@ class DoctorScheduleSlotTest {
         assertEquals("MoDangKy", shift.getStatus());
         verify(emailService).sendBookingConfirmationEmail(any());
     }
+
+    @Test
+    void expiresPastSchedulesToDaKetThucAndPreservesCancelled() {
+        LocalDate yesterday = LocalDate.now().minusDays(1);
+        LocalDate tomorrow = LocalDate.now().plusDays(1);
+
+        DoctorSchedule pastOpen = buildSchedule(
+                "LT030", "BS001", "PK01", yesterday,
+                LocalTime.of(7, 30), LocalTime.of(9, 30), 10, "MoDangKy"
+        );
+        DoctorSchedule pastFull = buildSchedule(
+                "LT031", "BS001", "PK01", yesterday,
+                LocalTime.of(9, 30), LocalTime.of(11, 30), 10, "DaDay"
+        );
+        DoctorSchedule pastCancelled = buildSchedule(
+                "LT032", "BS001", "PK01", yesterday,
+                LocalTime.of(13, 30), LocalTime.of(15, 30), 10, "Huy"
+        );
+        DoctorSchedule futureOpen = buildSchedule(
+                "LT033", "BS001", "PK01", tomorrow,
+                LocalTime.of(7, 30), LocalTime.of(9, 30), 10, "MoDangKy"
+        );
+
+        when(scheduleRepository.findByDeletedFalse()).thenReturn(List.of(pastOpen, pastFull, pastCancelled, futureOpen));
+        when(scheduleRepository.save(any(DoctorSchedule.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        int updated = scheduleService.expireEndedSchedules();
+        assertEquals(2, updated);
+        assertEquals("DaKetThuc", pastOpen.getStatus());
+        assertEquals("DaKetThuc", pastFull.getStatus());
+        assertEquals("Huy", pastCancelled.getStatus());
+        assertEquals("MoDangKy", futureOpen.getStatus());
+
+        // Ended schedule cannot be booked and syncScheduleSlotStatus keeps it DaKetThuc
+        Patient patient = new Patient();
+        patient.setId("BN004");
+        when(patientRepository.findByIdAndDeletedFalse("BN004")).thenReturn(Optional.of(patient));
+        when(scheduleRepository.findById("LT030")).thenReturn(Optional.of(pastOpen));
+
+        Appointment pastBooking = Appointment.builder()
+                .patientId("BN004")
+                .doctorId("BS001")
+                .scheduleId("LT030")
+                .appointmentDate(yesterday)
+                .appointmentTime(LocalTime.of(7, 30))
+                .build();
+        assertThrows(IllegalStateException.class, () -> appointmentService.createAppointment(pastBooking));
+    }
 }

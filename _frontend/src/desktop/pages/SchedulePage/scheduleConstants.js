@@ -77,6 +77,7 @@ export const SCHEDULE_STATUS_OPTIONS = [
   { value: "MoDangKy", label: "MoDangKy" },
   { value: "AVAILABLE", label: "AVAILABLE" },
   { value: "DaDay", label: "DaDay" },
+  { value: "DaKetThuc", label: "DaKetThuc" },
   { value: "Huy", label: "Huy" },
 ];
 

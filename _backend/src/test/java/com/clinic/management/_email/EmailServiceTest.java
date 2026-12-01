@@ -47,7 +47,7 @@ class EmailServiceTest {
         service.sendBookingConfirmationEmail(payload);
 
         verify(mailSender).send(mimeMessage);
-        assertEquals("[MedCare Clinic] Xác nhận đặt lịch hẹn khám #LH025", mimeMessage.getSubject());
+        assertEquals("[MediGo Clinic] Xác nhận đặt lịch hẹn khám #LH025", mimeMessage.getSubject());
         assertTrue(mimeMessage.getAllRecipients()[0].toString().contains("patient@example.com"));
     }
 

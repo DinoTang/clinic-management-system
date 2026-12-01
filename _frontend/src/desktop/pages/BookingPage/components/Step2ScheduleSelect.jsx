@@ -62,14 +62,18 @@ export default function Step2ScheduleSelect({
                   item.remainingSlots !== null
                     ? Number(item.remainingSlots)
                     : Math.max(0, maxSlots - booked);
-                const isFull = item.status === "DaDay" || remaining <= 0;
+                const isEnded =
+                  item.status === "DaKetThuc" ||
+                  (Boolean(bookingData.examinationDate) &&
+                    bookingData.examinationDate < today);
                 const isPastToday =
                   bookingData.examinationDate === today &&
                   Boolean(shiftMeta.endTime) &&
                   normalizeHHmm(item.endTime) <= nowHHmm;
+                const isFull = item.status === "DaDay" || remaining <= 0;
                 const isClosed =
                   item.status !== "MoDangKy" && item.status !== "AVAILABLE";
-                const isDisabled = isFull || isPastToday || isClosed;
+                const isDisabled = isEnded || isPastToday || isFull || isClosed;
                 const isSelected =
                   !isDisabled && bookingData.selectedSchedule?.id === item.id;
                 const roomCode = item.roomId || item.room?.id || "N/A";
@@ -93,9 +97,9 @@ export default function Step2ScheduleSelect({
                   >
                     <div className="schedule-card-top">
                       <h4>{shiftMeta.shortLabel}</h4>
-                      {isPastToday ? (
+                      {isEnded || isPastToday ? (
                         <span className="slot-badge slot-expired">
-                          Đã qua giờ
+                          {isEnded ? "Đã kết thúc" : "Đã qua giờ"}
                         </span>
                       ) : isFull ? (
                         <span className="slot-badge slot-full">Hết slot</span>

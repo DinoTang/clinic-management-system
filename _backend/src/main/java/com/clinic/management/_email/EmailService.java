@@ -66,9 +66,9 @@ public class EmailService {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(fromEmail, "Phòng Khám Đa Khoa MedCare");
+            helper.setFrom(fromEmail, "Phòng Khám Đa Khoa MediGo");
             helper.setTo(payload.toEmail().trim());
-            helper.setSubject("[MedCare Clinic] Xác nhận đặt lịch hẹn khám #" + payload.appointmentId());
+            helper.setSubject("[MediGo Clinic] Xác nhận đặt lịch hẹn khám #" + payload.appointmentId());
             helper.setText(buildBookingHtml(payload), true);
 
             mailSender.send(message);
@@ -98,12 +98,12 @@ public class EmailService {
                 <body style="margin:0;padding:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#1e293b;">
                   <div style="max-width:600px;margin:24px auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">
                     <div style="background:linear-gradient(135deg,#0f766e,#0284c7);padding:24px;color:#ffffff;">
-                      <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:0.9;">PHÒNG KHÁM ĐA KHOA MEDCARE</div>
+                      <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:0.9;">PHÒNG KHÁM ĐA KHOA MEDIGO</div>
                       <h2 style="margin:6px 0 0 0;font-size:20px;">Xác Nhận Đặt Lịch Hẹn Khám</h2>
                     </div>
                     <div style="padding:24px;">
                       <p style="margin-top:0;">Xin chào <strong>%s</strong>,</p>
-                      <p>Lịch hẹn khám bệnh của bạn tại <strong>Phòng khám Đa khoa MedCare</strong> đã được ghi nhận thành công với thông tin chi tiết dưới đây:</p>
+                      <p>Lịch hẹn khám bệnh của bạn tại <strong>Phòng khám Đa khoa MediGo</strong> đã được ghi nhận thành công với thông tin chi tiết dưới đây:</p>
                       <table style="width:100%%;border-collapse:collapse;margin:16px 0;font-size:14px;">
                         <tr>
                           <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#64748b;width:40%%;">Mã lịch hẹn</td>
@@ -139,7 +139,7 @@ public class EmailService {
                         <img src="%s" alt="QR Check-in %s" width="150" height="150" style="display:inline-block;border-radius:8px;border:1px solid #e2e8f0;background:#fff;padding:6px;"/>
                         <div style="font-size:12px;color:#64748b;margin-top:8px;">Vui lòng đến trước giờ hẹn 10-15 phút và xuất trình mã QR hoặc mã <strong>%s</strong> để nhận số thứ tự.</div>
                       </div>
-                      <p style="font-size:12px;color:#64748b;margin-bottom:0;">Trân trọng,<br/><strong>Đội ngũ Phòng khám Đa khoa MedCare</strong></p>
+                      <p style="font-size:12px;color:#64748b;margin-bottom:0;">Trân trọng,<br/><strong>Đội ngũ Phòng khám Đa khoa MediGo</strong></p>
                     </div>
                   </div>
                 </body>

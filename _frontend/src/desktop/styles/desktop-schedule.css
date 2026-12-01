@@ -573,3 +573,8 @@
   background-color: #fee2e2;
   color: #b91c1c;
 }
+
+.badge-ended {
+  background-color: #e2e8f0;
+  color: #475569;
+}

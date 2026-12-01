@@ -7,6 +7,7 @@ import com.clinic.management._reception.Reception;
 import com.clinic.management._reception.ReceptionRepository;
 import com.clinic.management._schedule.DoctorSchedule;
 import com.clinic.management._schedule.DoctorScheduleRepository;
+import com.clinic.management._schedule.DoctorScheduleService;
 import com.clinic.management.common.enums.AppointmentStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -131,13 +132,12 @@ public class AppointmentServiceImpl implements AppointmentService {
         if ("Huy".equalsIgnoreCase(schedule.getStatus())) {
             throw new IllegalStateException("Ca trực này đã bị hủy, vui lòng chọn ca khác!");
         }
+        if ("DaKetThuc".equalsIgnoreCase(schedule.getStatus())) {
+            throw new IllegalStateException("Ca khám này đã kết thúc, vui lòng chọn ca khác!");
+        }
         LocalDate today = LocalDate.now();
         LocalTime now = LocalTime.now();
-        if (schedule.getExaminationDate() != null
-                && (schedule.getExaminationDate().isBefore(today)
-                || (schedule.getExaminationDate().isEqual(today)
-                && schedule.getEndTime() != null
-                && now.isAfter(schedule.getEndTime())))) {
+        if (DoctorScheduleService.isScheduleEnded(schedule, today, now)) {
             throw new IllegalStateException("Ca khám này đã qua khung giờ nhận khách, vui lòng chọn ca khác!");
         }
         if (schedule.getDoctor() == null
@@ -285,7 +285,13 @@ public class AppointmentServiceImpl implements AppointmentService {
         scheduleRepository.findById(scheduleId)
                 .filter(s -> !Boolean.TRUE.equals(s.getDeleted()))
                 .ifPresent(schedule -> {
-                    if ("Huy".equalsIgnoreCase(schedule.getStatus())) {
+                    if ("Huy".equalsIgnoreCase(schedule.getStatus())
+                            || "DaKetThuc".equalsIgnoreCase(schedule.getStatus())) {
+                        return;
+                    }
+                    if (DoctorScheduleService.isScheduleEnded(schedule, LocalDate.now(), LocalTime.now())) {
+                        schedule.setStatus("DaKetThuc");
+                        scheduleRepository.save(schedule);
                         return;
                     }
                     long activeCount = appointmentRepository.countActiveAppointmentsByScheduleId(schedule.getId());

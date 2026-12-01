@@ -82,9 +82,25 @@ export function ScheduleListTable({
                     ? Number(item.remainingSlots)
                     : Math.max(0, maxSlots - booked);
                 const roomCode = item.roomId || item.room?.id || "N/A";
+                const isEnded = item.status === "DaKetThuc";
+                const isCancelled = item.status === "Huy";
                 const isOpenStatus =
+                  !isEnded &&
+                  !isCancelled &&
                   (item.status === "MoDangKy" || item.status === "AVAILABLE") &&
                   remaining > 0;
+                const statusBadgeClass = isOpenStatus
+                  ? "badge-available"
+                  : isEnded
+                    ? "badge-ended"
+                    : !isCancelled && (item.status === "DaDay" || remaining <= 0)
+                      ? "badge-full"
+                      : "badge-other";
+                const statusLabel = isEnded
+                  ? "Đã kết thúc"
+                  : !isCancelled && (item.status === "DaDay" || remaining <= 0)
+                    ? "Hết slot (DaDay)"
+                    : item.status;
                 return (
                   <tr key={item.id}>
                     <td>{item.id}</td>
@@ -115,19 +131,8 @@ export function ScheduleListTable({
                       </div>
                     </td>
                     <td>
-                      <span
-                        className={`badge-status ${
-                          isOpenStatus
-                            ? "badge-available"
-                            : item.status === "DaDay" || remaining <= 0
-                              ? "badge-full"
-                              : "badge-other"
-                        }`}
-                      >
-                        {item.status === "DaDay" ||
-                        (item.status !== "Huy" && remaining <= 0)
-                          ? "Hết slot (DaDay)"
-                          : item.status}
+                      <span className={`badge-status ${statusBadgeClass}`}>
+                        {statusLabel}
                       </span>
                     </td>
                     <td>

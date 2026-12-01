@@ -1,7 +1,11 @@
 package com.clinic.management._schedule;
 
 import com.clinic.management._appointment.AppointmentRepository;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -37,11 +41,13 @@ public class DoctorScheduleServiceImpl implements DoctorScheduleService {
 
     @Override
     public List<DoctorSchedule> getAllSchedules() {
+        expireEndedSchedules();
         return withSlotStats(scheduleRepository.findByDeletedFalse());
     }
 
     @Override
     public DoctorSchedule getScheduleById(String id) {
+        expireEndedSchedules();
         return scheduleRepository.findById(id)
                 .filter(s -> !Boolean.TRUE.equals(s.getDeleted()))
                 .map(this::withSlotStats)
@@ -50,11 +56,13 @@ public class DoctorScheduleServiceImpl implements DoctorScheduleService {
 
     @Override
     public List<DoctorSchedule> getSchedulesByDoctor(String doctorId) {
+        expireEndedSchedules();
         return withSlotStats(scheduleRepository.findByDoctor_IdAndDeletedFalse(doctorId));
     }
 
     @Override
     public List<DoctorSchedule> getSchedulesByDate(LocalDate date) {
+        expireEndedSchedules();
         return withSlotStats(scheduleRepository.findByExaminationDateAndDeletedFalse(date));
     }
     
@@ -63,7 +71,10 @@ public class DoctorScheduleServiceImpl implements DoctorScheduleService {
         validateBasicFields(schedule);
         validateNoOverlap(null, schedule);
 
-        if (schedule.getStatus() == null || schedule.getStatus().isBlank()) {
+        if (!"Huy".equalsIgnoreCase(schedule.getStatus())
+                && DoctorScheduleService.isScheduleEnded(schedule, LocalDate.now(), LocalTime.now())) {
+            schedule.setStatus("DaKetThuc");
+        } else if (schedule.getStatus() == null || schedule.getStatus().isBlank()) {
             schedule.setStatus("MoDangKy");
         }
         schedule.setId(generateNextScheduleId());
@@ -95,10 +106,12 @@ public class DoctorScheduleServiceImpl implements DoctorScheduleService {
         existing.setStartTime(schedule.getStartTime());
         existing.setEndTime(schedule.getEndTime());
         existing.setMaxPatients(schedule.getMaxPatients());
-        if (!"Huy".equalsIgnoreCase(schedule.getStatus())) {
-            existing.setStatus(booked >= schedule.getMaxPatients() ? "DaDay" : "MoDangKy");
-        } else {
+        if ("Huy".equalsIgnoreCase(schedule.getStatus())) {
             existing.setStatus("Huy");
+        } else if (DoctorScheduleService.isScheduleEnded(schedule, LocalDate.now(), LocalTime.now())) {
+            existing.setStatus("DaKetThuc");
+        } else {
+            existing.setStatus(booked >= schedule.getMaxPatients() ? "DaDay" : "MoDangKy");
         }
         return withSlotStats(scheduleRepository.save(existing));
     }
@@ -114,7 +127,37 @@ public class DoctorScheduleServiceImpl implements DoctorScheduleService {
 
     @Override
     public List<DoctorSchedule> getSchedulesByDoctorAndDate(String doctorId, LocalDate date) {
+        expireEndedSchedules();
         return withSlotStats(scheduleRepository.findByDoctorIdAndExaminationDate(doctorId, date));
+    }
+
+    @Override
+    @EventListener(ApplicationReadyEvent.class)
+    @Scheduled(fixedDelay = 60000)
+    @Transactional
+    public int expireEndedSchedules() {
+        List<DoctorSchedule> schedules = scheduleRepository.findByDeletedFalse();
+        if (schedules == null || schedules.isEmpty()) {
+            return 0;
+        }
+        LocalDate today = LocalDate.now();
+        LocalTime now = LocalTime.now();
+        int updated = 0;
+        for (DoctorSchedule schedule : schedules) {
+            if (Boolean.TRUE.equals(schedule.getDeleted())) {
+                continue;
+            }
+            String status = schedule.getStatus();
+            if ("Huy".equalsIgnoreCase(status) || "DaKetThuc".equalsIgnoreCase(status)) {
+                continue;
+            }
+            if (DoctorScheduleService.isScheduleEnded(schedule, today, now)) {
+                schedule.setStatus("DaKetThuc");
+                scheduleRepository.save(schedule);
+                updated++;
+            }
+        }
+        return updated;
     }
 
     private void validateBasicFields(DoctorSchedule schedule) {
