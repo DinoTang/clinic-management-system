@@ -128,6 +128,18 @@ public class AppointmentServiceImpl implements AppointmentService {
         if (Boolean.TRUE.equals(schedule.getDeleted())) {
             throw new IllegalStateException("Ca trực này hiện không còn khả dụng!");
         }
+        if ("Huy".equalsIgnoreCase(schedule.getStatus())) {
+            throw new IllegalStateException("Ca trực này đã bị hủy, vui lòng chọn ca khác!");
+        }
+        LocalDate today = LocalDate.now();
+        LocalTime now = LocalTime.now();
+        if (schedule.getExaminationDate() != null
+                && (schedule.getExaminationDate().isBefore(today)
+                || (schedule.getExaminationDate().isEqual(today)
+                && schedule.getEndTime() != null
+                && now.isAfter(schedule.getEndTime())))) {
+            throw new IllegalStateException("Ca khám này đã qua khung giờ nhận khách, vui lòng chọn ca khác!");
+        }
         if (schedule.getDoctor() == null
                 || !appointment.getDoctorId().equals(schedule.getDoctor().getId())
                 || !appointment.getAppointmentDate().equals(schedule.getExaminationDate())
@@ -148,8 +160,15 @@ public class AppointmentServiceImpl implements AppointmentService {
         }
 
         long currentBookings = appointmentRepository.countActiveAppointmentsByScheduleId(appointment.getScheduleId());
-        if (schedule.getMaxPatients() != null && currentBookings >= schedule.getMaxPatients()) {
-            throw new IllegalStateException("Ca khám này đã đủ số lượng bệnh nhân (Tối đa: " + schedule.getMaxPatients() + " BN)!");
+        if ("DaDay".equalsIgnoreCase(schedule.getStatus())
+                || (schedule.getMaxPatients() != null && currentBookings >= schedule.getMaxPatients())) {
+            if (!"DaDay".equalsIgnoreCase(schedule.getStatus())
+                    && schedule.getMaxPatients() != null
+                    && currentBookings >= schedule.getMaxPatients()) {
+                schedule.setStatus("DaDay");
+                scheduleRepository.save(schedule);
+            }
+            throw new IllegalStateException("Ca khám này đã hết slot (Tối đa: " + schedule.getMaxPatients() + " BN)!");
         }
 
         if (appointment.getId() == null || appointment.getId().isBlank()) {
@@ -162,10 +181,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         }
         Appointment savedAppointment = appointmentRepository.save(appointment);
 
-        if (schedule.getMaxPatients() != null && (currentBookings + 1) >= schedule.getMaxPatients()) {
-            schedule.setStatus("DaDay");
-            scheduleRepository.save(schedule);
-        }
+        syncScheduleSlotStatus(schedule.getId());
 
         emailService.sendBookingConfirmationEmail(buildBookingEmailPayload(savedAppointment, patient, schedule));
 
@@ -245,7 +261,9 @@ public class AppointmentServiceImpl implements AppointmentService {
         if (appointment.getStatus() != null) {
             existing.setStatus(appointment.getStatus());
         }
-        return appointmentRepository.save(existing);
+        Appointment saved = appointmentRepository.save(existing);
+        syncScheduleSlotStatus(saved.getScheduleId());
+        return saved;
     }
 
     @Override
@@ -254,7 +272,34 @@ public class AppointmentServiceImpl implements AppointmentService {
         if (existing != null) {
             existing.setDeleted(true);
             appointmentRepository.save(existing);
+            syncScheduleSlotStatus(existing.getScheduleId());
         }
+    }
+
+    @Override
+    @Transactional
+    public void syncScheduleSlotStatus(String scheduleId) {
+        if (isBlank(scheduleId)) {
+            return;
+        }
+        scheduleRepository.findById(scheduleId)
+                .filter(s -> !Boolean.TRUE.equals(s.getDeleted()))
+                .ifPresent(schedule -> {
+                    if ("Huy".equalsIgnoreCase(schedule.getStatus())) {
+                        return;
+                    }
+                    long activeCount = appointmentRepository.countActiveAppointmentsByScheduleId(schedule.getId());
+                    Integer max = schedule.getMaxPatients();
+                    if (max != null && activeCount >= max) {
+                        if (!"DaDay".equalsIgnoreCase(schedule.getStatus())) {
+                            schedule.setStatus("DaDay");
+                            scheduleRepository.save(schedule);
+                        }
+                    } else if ("DaDay".equalsIgnoreCase(schedule.getStatus())) {
+                        schedule.setStatus("MoDangKy");
+                        scheduleRepository.save(schedule);
+                    }
+                });
     }
 
     @Override
@@ -323,6 +368,7 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         appointment.setStatus(AppointmentStatus.NO_SHOW);
         appointmentRepository.save(appointment);
+        syncScheduleSlotStatus(appointment.getScheduleId());
         return true;
     }
 

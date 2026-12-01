@@ -182,6 +182,7 @@ public class PatientPortalService {
 
         appointment.setStatus(AppointmentStatus.CANCELLED);
         appointmentRepository.save(appointment);
+        appointmentService.syncScheduleSlotStatus(appointment.getScheduleId());
         return toAppointment(appointment);
     }
 

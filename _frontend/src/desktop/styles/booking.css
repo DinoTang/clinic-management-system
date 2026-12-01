@@ -249,3 +249,56 @@
 .btn-secondary:hover {
   background-color: #e2e8f0;
 }
+
+.schedule-card.is-disabled {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  opacity: 0.68;
+  cursor: not-allowed;
+}
+
+.schedule-card.is-disabled:hover {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+}
+
+.schedule-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.schedule-card-top h4 {
+  margin: 0;
+}
+
+.schedule-time-range {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.slot-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.slot-available {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.slot-full {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.slot-expired {
+  background: #e2e8f0;
+  color: #475569;
+}

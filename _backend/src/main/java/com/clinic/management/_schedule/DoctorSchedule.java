@@ -42,6 +42,12 @@ public class DoctorSchedule {
     @Column(name = "TRANGTHAIXOA")
     private Boolean deleted = false;
 
+    @Transient
+    private long bookedCount;
+
+    @Transient
+    private long remainingSlots;
+
     public DoctorSchedule() {
     }
 

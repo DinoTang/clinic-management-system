@@ -1,5 +1,8 @@
-import React from "react";
-import { SCHEDULE_STATUS_OPTIONS } from "../scheduleConstants.js";
+import {
+  SCHEDULE_STATUS_OPTIONS,
+  detectShiftId,
+} from "../scheduleConstants.js";
+import { ShiftPicker } from "./ShiftPicker.jsx";
 
 export function EditScheduleModal({
   isOpen,
@@ -12,9 +15,15 @@ export function EditScheduleModal({
   onClose,
   onDoctorChange,
   onChange,
+  onSelectShift,
   onSave,
 }) {
   if (!isOpen) return null;
+
+  const activeShiftId = detectShiftId(
+    editFormData.startTime,
+    editFormData.endTime,
+  );
 
   return (
     <div className="modal-overlay">
@@ -94,38 +103,24 @@ export function EditScheduleModal({
             )}
           </div>
 
-          <div className="form-row">
-            <div>
-              <label className="input-label">Giờ Bắt Đầu *</label>
-              <input
-                className={`form-control ${editErrors.startTime ? "input-error" : ""}`}
-                type="time"
-                name="startTime"
-                value={editFormData.startTime}
-                onChange={onChange}
-              />
-              {editErrors.startTime && (
-                <span className="error-text">{editErrors.startTime}</span>
-              )}
-            </div>
-            <div>
-              <label className="input-label">Giờ Kết Thúc *</label>
-              <input
-                className={`form-control ${editErrors.endTime ? "input-error" : ""}`}
-                type="time"
-                name="endTime"
-                value={editFormData.endTime}
-                onChange={onChange}
-              />
-              {editErrors.endTime && (
-                <span className="error-text">{editErrors.endTime}</span>
-              )}
-            </div>
+          <div>
+            <label className="input-label">Chọn Ca Trực (4 ca cố định) *</label>
+            <ShiftPicker
+              selectedIds={activeShiftId ? [activeShiftId] : []}
+              onToggle={onSelectShift}
+              error={editErrors.startTime || editErrors.endTime}
+            />
+            {!activeShiftId && editFormData.startTime && (
+              <span className="shift-legacy-hint">
+                Khung giờ hiện tại: {editFormData.startTime} -{" "}
+                {editFormData.endTime} (chọn 1 ca ở trên để chuẩn hóa)
+              </span>
+            )}
           </div>
 
           <div className="form-row">
             <div>
-              <label className="input-label">BN Tối Đa *</label>
+              <label className="input-label">Số Slot / Ca (BN tối đa) *</label>
               <input
                 className={`form-control ${editErrors.maxPatients ? "input-error" : ""}`}
                 type="number"

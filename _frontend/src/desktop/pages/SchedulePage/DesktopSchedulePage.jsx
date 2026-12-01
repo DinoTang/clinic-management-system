@@ -1,4 +1,3 @@
-import React from "react";
 import "../../styles/desktop-schedule.css";
 import { useDoctorSchedule } from "./useDoctorSchedule.js";
 import { ScheduleHeader } from "./components/ScheduleHeader.jsx";
@@ -18,6 +17,8 @@ function SchedulePage() {
     errors,
     handleDoctorChange,
     handleChange,
+    handleToggleShift,
+    handleSelectShifts,
     handleCreateSchedule,
     handleFullRefresh,
     filteredSchedules,
@@ -32,6 +33,7 @@ function SchedulePage() {
     editLoadingRooms,
     handleEditDoctorChange,
     handleEditChange,
+    handleEditShiftSelect,
     handleSaveEdit,
   } = useDoctorSchedule();
 
@@ -48,6 +50,8 @@ function SchedulePage() {
           loadingRooms={loadingRooms}
           onDoctorChange={handleDoctorChange}
           onChange={handleChange}
+          onToggleShift={handleToggleShift}
+          onSelectShifts={handleSelectShifts}
           onSubmit={handleCreateSchedule}
         />
 
@@ -72,6 +76,7 @@ function SchedulePage() {
         onClose={handleCloseEditModal}
         onDoctorChange={handleEditDoctorChange}
         onChange={handleEditChange}
+        onSelectShift={handleEditShiftSelect}
         onSave={handleSaveEdit}
       />
     </div>

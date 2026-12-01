@@ -5,6 +5,7 @@ import {
   SCHEDULE_API,
   DOCTOR_API,
   ROOM_API,
+  SHIFT_OPTIONS,
   getInitialScheduleForm,
 } from "./scheduleConstants.js";
 
@@ -106,59 +107,115 @@ export function useDoctorSchedule() {
     if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
+  const handleToggleShift = (shiftId) => {
+    setFormData((prev) => {
+      const current = Array.isArray(prev.selectedShifts)
+        ? prev.selectedShifts
+        : [];
+      const exists = current.includes(shiftId);
+      const next = exists
+        ? current.filter((id) => id !== shiftId)
+        : [...current, shiftId];
+      return { ...prev, selectedShifts: next };
+    });
+    if (errors.selectedShifts) {
+      setErrors((prev) => ({ ...prev, selectedShifts: "" }));
+    }
+  };
+
+  const handleSelectShifts = (shiftIds) => {
+    setFormData((prev) => ({ ...prev, selectedShifts: shiftIds }));
+    if (errors.selectedShifts) {
+      setErrors((prev) => ({ ...prev, selectedShifts: "" }));
+    }
+  };
+
   // Validation chung
-  const validate = (data) => {
+  const validate = (data, isCreate = false) => {
     const errs = {};
     if (!data.doctorId) errs.doctorId = "Vui lòng chọn bác sĩ";
     if (!data.roomId) errs.roomId = "Vui lòng chọn phòng khám";
     if (!data.examinationDate) errs.examinationDate = "Vui lòng chọn ngày khám";
-    if (!data.startTime) errs.startTime = "Vui lòng chọn giờ bắt đầu";
-    if (!data.endTime) errs.endTime = "Vui lòng chọn giờ kết thúc";
-    if (data.startTime && data.endTime && data.startTime >= data.endTime) {
-      errs.endTime = "Giờ kết thúc phải sau giờ bắt đầu";
+    if (isCreate) {
+      if (!data.selectedShifts || data.selectedShifts.length === 0) {
+        errs.selectedShifts = "Vui lòng chọn ít nhất 1 ca trực";
+      }
+    } else {
+      if (!data.startTime) errs.startTime = "Vui lòng chọn ca trực";
+      if (!data.endTime) errs.endTime = "Vui lòng chọn ca trực";
+      if (data.startTime && data.endTime && data.startTime >= data.endTime) {
+        errs.endTime = "Giờ kết thúc phải sau giờ bắt đầu";
+      }
     }
     const patients = Number(data.maxPatients);
     if (!data.maxPatients || isNaN(patients) || patients <= 0) {
-      errs.maxPatients = "Số BN tối đa phải lớn hơn 0";
+      errs.maxPatients = "Số slot tối đa phải lớn hơn 0";
     }
     return errs;
   };
 
   const formatTimePayload = (t) => (t && t.length === 5 ? `${t}:00` : t);
 
-  // Thêm lịch trực mới
-  const handleCreateSchedule = (e) => {
+  // Thêm lịch trực mới (tạo 1 hoặc nhiều ca trong ngày)
+  const handleCreateSchedule = async (e) => {
     e.preventDefault();
-    const valErrors = validate(formData);
+    const valErrors = validate(formData, true);
     if (Object.keys(valErrors).length > 0) {
       setErrors(valErrors);
       return;
     }
 
-    const payload = {
-      doctor: { id: formData.doctorId },
-      roomId: formData.roomId,
-      examinationDate: formData.examinationDate,
-      startTime: formatTimePayload(formData.startTime),
-      endTime: formatTimePayload(formData.endTime),
-      maxPatients: Number(formData.maxPatients),
-      status: formData.status,
-      deleted: false,
-    };
+    const shiftsToCreate = SHIFT_OPTIONS.filter((shift) =>
+      formData.selectedShifts.includes(shift.id),
+    );
 
-    axios
-      .post(SCHEDULE_API, payload)
-      .then(() => {
-        alert("Thêm lịch trực thành công!");
-        setFormData(getInitialScheduleForm());
-        setAvailableRooms([]);
-        setErrors({});
-        fetchSchedules();
-      })
-      .catch((err) => {
+    const createdIds = [];
+    const failedMessages = [];
+
+    for (const shift of shiftsToCreate) {
+      const payload = {
+        doctor: { id: formData.doctorId },
+        roomId: formData.roomId,
+        examinationDate: formData.examinationDate,
+        startTime: formatTimePayload(shift.startTime),
+        endTime: formatTimePayload(shift.endTime),
+        maxPatients: Number(formData.maxPatients),
+        status: formData.status,
+        deleted: false,
+      };
+      try {
+        await axios.post(SCHEDULE_API, payload);
+        createdIds.push(shift.id);
+      } catch (err) {
         console.error(err);
-        alert(err.response?.data?.message || "Lỗi thêm lịch trực!");
-      });
+        const msg = err.response?.data?.message || "Lỗi thêm lịch trực";
+        failedMessages.push(`${shift.shortLabel}: ${msg}`);
+      }
+    }
+
+    if (failedMessages.length === 0) {
+      alert(`Đã tạo thành công ${createdIds.length} ca trực!`);
+      setFormData(getInitialScheduleForm());
+      setAvailableRooms([]);
+      setErrors({});
+      fetchSchedules();
+      return;
+    }
+
+    if (createdIds.length > 0) {
+      fetchSchedules();
+      setFormData((prev) => ({
+        ...prev,
+        selectedShifts: prev.selectedShifts.filter(
+          (id) => !createdIds.includes(id),
+        ),
+      }));
+      alert(
+        `Đã tạo ${createdIds.length} ca thành công, nhưng có ${failedMessages.length} ca bị lỗi:\n- ${failedMessages.join("\n- ")}`,
+      );
+    } else {
+      alert(`Không thể tạo lịch trực:\n- ${failedMessages.join("\n- ")}`);
+    }
   };
 
   // Mở Modal Sửa khi click nút Sửa ở từng dòng
@@ -175,11 +232,12 @@ export function useDoctorSchedule() {
 
     setEditFormData({
       doctorId: docId,
-      roomId: item.roomId || "",
-      examinationDate: item.examinationDate || getInitialScheduleForm().examinationDate,
+      roomId: item.roomId || item.room?.id || "",
+      examinationDate:
+        item.examinationDate || getInitialScheduleForm().examinationDate,
       startTime: cleanTime(item.startTime),
       endTime: cleanTime(item.endTime),
-      maxPatients: item.maxPatients || 30,
+      maxPatients: item.maxPatients || 10,
       status: item.status || "MoDangKy",
     });
     setEditErrors({});
@@ -213,10 +271,21 @@ export function useDoctorSchedule() {
     if (editErrors[name]) setEditErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
+  const handleEditShiftSelect = (shiftId) => {
+    const shift = SHIFT_OPTIONS.find((item) => item.id === shiftId);
+    if (!shift) return;
+    setEditFormData((prev) => ({
+      ...prev,
+      startTime: shift.startTime,
+      endTime: shift.endTime,
+    }));
+    setEditErrors((prev) => ({ ...prev, startTime: "", endTime: "" }));
+  };
+
   // Lưu cập nhật từ Modal
   const handleSaveEdit = (e) => {
     e.preventDefault();
-    const valErrors = validate(editFormData);
+    const valErrors = validate(editFormData, false);
     if (Object.keys(valErrors).length > 0) {
       setEditErrors(valErrors);
       return;
@@ -263,13 +332,19 @@ export function useDoctorSchedule() {
     const query = searchTerm.toLowerCase();
     return schedules.filter((item) => {
       const scheduleId = item.id ? String(item.id).toLowerCase() : "";
-      const roomId = item.roomId ? item.roomId.toLowerCase() : "";
+      const roomId = (item.roomId || item.room?.id || "").toLowerCase();
       const doctorId =
         item.doctor && item.doctor.id ? item.doctor.id.toLowerCase() : "";
+      const doctorName = (
+        item.doctor?.fullName ||
+        item.doctor?.user?.fullName ||
+        ""
+      ).toLowerCase();
       return (
         scheduleId.includes(query) ||
         roomId.includes(query) ||
-        doctorId.includes(query)
+        doctorId.includes(query) ||
+        doctorName.includes(query)
       );
     });
   }, [schedules, searchTerm]);
@@ -285,6 +360,8 @@ export function useDoctorSchedule() {
     errors,
     handleDoctorChange,
     handleChange,
+    handleToggleShift,
+    handleSelectShifts,
     handleCreateSchedule,
     handleFullRefresh,
     filteredSchedules,
@@ -299,6 +376,7 @@ export function useDoctorSchedule() {
     editLoadingRooms,
     handleEditDoctorChange,
     handleEditChange,
+    handleEditShiftSelect,
     handleSaveEdit,
   };
 }

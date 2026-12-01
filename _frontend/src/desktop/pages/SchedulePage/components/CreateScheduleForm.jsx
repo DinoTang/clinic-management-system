@@ -1,5 +1,5 @@
-import React from "react";
 import { SCHEDULE_STATUS_OPTIONS } from "../scheduleConstants.js";
+import { ShiftPicker } from "./ShiftPicker.jsx";
 
 export function CreateScheduleForm({
   formData,
@@ -9,8 +9,14 @@ export function CreateScheduleForm({
   loadingRooms,
   onDoctorChange,
   onChange,
+  onToggleShift,
+  onSelectShifts,
   onSubmit,
 }) {
+  const selectedShifts = Array.isArray(formData.selectedShifts)
+    ? formData.selectedShifts
+    : [];
+
   return (
     <div className="card-box" style={{ height: "fit-content" }}>
       <h2 className="card-title">Tạo Lịch Trực Mới</h2>
@@ -80,38 +86,22 @@ export function CreateScheduleForm({
           )}
         </div>
 
-        <div className="form-row">
-          <div>
-            <label className="input-label">Giờ Bắt Đầu *</label>
-            <input
-              className={`form-control ${errors.startTime ? "input-error" : ""}`}
-              type="time"
-              name="startTime"
-              value={formData.startTime}
-              onChange={onChange}
-            />
-            {errors.startTime && (
-              <span className="error-text">{errors.startTime}</span>
-            )}
-          </div>
-          <div>
-            <label className="input-label">Giờ Kết Thúc *</label>
-            <input
-              className={`form-control ${errors.endTime ? "input-error" : ""}`}
-              type="time"
-              name="endTime"
-              value={formData.endTime}
-              onChange={onChange}
-            />
-            {errors.endTime && (
-              <span className="error-text">{errors.endTime}</span>
-            )}
-          </div>
+        <div>
+          <label className="input-label">
+            Chọn Ca Trực (4 ca/ngày) *
+          </label>
+          <ShiftPicker
+            selectedIds={selectedShifts}
+            onToggle={onToggleShift}
+            onSelectPreset={onSelectShifts}
+            allowPresets
+            error={errors.selectedShifts}
+          />
         </div>
 
         <div className="form-row">
           <div>
-            <label className="input-label">BN Tối Đa *</label>
+            <label className="input-label">Số Slot / Ca (BN tối đa) *</label>
             <input
               className={`form-control ${errors.maxPatients ? "input-error" : ""}`}
               type="number"
@@ -143,7 +133,8 @@ export function CreateScheduleForm({
         </div>
 
         <button type="submit" className="btn-submit">
-          + Thêm Lịch Trực
+          + Tạo {selectedShifts.length > 0 ? `${selectedShifts.length} ` : ""}Ca
+          Trực
         </button>
       </form>
     </div>

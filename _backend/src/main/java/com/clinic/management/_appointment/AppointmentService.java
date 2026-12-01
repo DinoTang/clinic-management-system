@@ -21,4 +21,5 @@ public interface AppointmentService {
     void deleteAppointment(String id);
     int expireOverdueAppointments();
     boolean expireIfOverdue(Appointment appointment);
+    void syncScheduleSlotStatus(String scheduleId);
 }

@@ -97,18 +97,20 @@ export function usePatientBooking(patientProfile = null) {
     setBookingData((prev) => ({ ...prev, reason: updated.join(", ") }));
   };
 
-  // Tìm kiếm ca trực khả dụng của bác sĩ trong ngày chọn
+  // Tìm kiếm các ca trực trong ngày của bác sĩ (hiển thị cả ca hết slot để BN biết tình trạng)
   const fetchAvailableSchedules = (doctorId, date) => {
     if (!doctorId || !date) return;
     setLoading(true);
     axios
       .get(`${SCHEDULE_API}/doctor/${doctorId}/date?date=${date}`)
       .then((res) => {
-        // Chỉ lấy những ca còn nhận và đang mở đăng ký
-        const valid = res.data.filter(
-          (s) => s.status === "MoDangKy" || s.status === "AVAILABLE",
-        );
-        setAvailableSchedules(valid);
+        const list = Array.isArray(res.data) ? res.data : [];
+        const sorted = list
+          .filter((s) => s.status !== "Huy")
+          .sort((a, b) =>
+            String(a.startTime || "").localeCompare(String(b.startTime || "")),
+          );
+        setAvailableSchedules(sorted);
         setLoading(false);
       })
       .catch((err) => {
@@ -170,6 +172,9 @@ export function usePatientBooking(patientProfile = null) {
       .catch((err) => {
         console.error(err);
         alert(err.response?.data?.message || "Lỗi khi đặt lịch khám!");
+        setBookingData((prev) => ({ ...prev, selectedSchedule: null }));
+        fetchAvailableSchedules(doctorId, examinationDate);
+        setStep(2);
         setLoading(false);
       });
   };

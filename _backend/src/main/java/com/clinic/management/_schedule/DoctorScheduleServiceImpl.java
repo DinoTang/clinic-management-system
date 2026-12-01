@@ -1,17 +1,25 @@
 package com.clinic.management._schedule;
 
+import com.clinic.management._appointment.AppointmentRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class DoctorScheduleServiceImpl implements DoctorScheduleService {
 
     private final DoctorScheduleRepository scheduleRepository;
+    private final AppointmentRepository appointmentRepository;
 
-    public DoctorScheduleServiceImpl(DoctorScheduleRepository scheduleRepository) {
+    public DoctorScheduleServiceImpl(
+            DoctorScheduleRepository scheduleRepository,
+            AppointmentRepository appointmentRepository
+    ) {
         this.scheduleRepository = scheduleRepository;
+        this.appointmentRepository = appointmentRepository;
     }
 
     private String generateNextScheduleId() {
@@ -29,71 +37,70 @@ public class DoctorScheduleServiceImpl implements DoctorScheduleService {
 
     @Override
     public List<DoctorSchedule> getAllSchedules() {
-        return scheduleRepository.findAll().stream()
-                .filter(s -> !Boolean.TRUE.equals(s.getDeleted()))
-                .toList();
+        return withSlotStats(scheduleRepository.findByDeletedFalse());
     }
 
     @Override
     public DoctorSchedule getScheduleById(String id) {
         return scheduleRepository.findById(id)
                 .filter(s -> !Boolean.TRUE.equals(s.getDeleted()))
+                .map(this::withSlotStats)
                 .orElse(null);
     }
 
     @Override
     public List<DoctorSchedule> getSchedulesByDoctor(String doctorId) {
-        return scheduleRepository.findByDoctor_Id(doctorId).stream()
-                .filter(s -> !Boolean.TRUE.equals(s.getDeleted()))
-                .toList();
+        return withSlotStats(scheduleRepository.findByDoctor_IdAndDeletedFalse(doctorId));
     }
 
     @Override
     public List<DoctorSchedule> getSchedulesByDate(LocalDate date) {
-        return scheduleRepository.findByExaminationDate(date).stream()
-                .filter(s -> !Boolean.TRUE.equals(s.getDeleted()))
-                .toList();
+        return withSlotStats(scheduleRepository.findByExaminationDateAndDeletedFalse(date));
     }
     
     @Override
     public DoctorSchedule createSchedule(DoctorSchedule schedule) {
-        if (schedule.getDoctor() == null || schedule.getDoctor().getId() == null || schedule.getDoctor().getId().isBlank()) {
-            throw new IllegalArgumentException("Bác sĩ không được để trống!");
-        }
-        if (schedule.getRoom() == null || schedule.getRoom().getId() == null || schedule.getRoom().getId().isBlank()) {
-            throw new IllegalArgumentException("Phòng khám không được để trống!");
-        }
-        if (schedule.getExaminationDate() == null) {
-            throw new IllegalArgumentException("Ngày khám không được để trống!");
-        }
-        if (schedule.getStartTime() != null && schedule.getEndTime() != null) {
-            if (!schedule.getEndTime().isAfter(schedule.getStartTime())) {
-                throw new IllegalArgumentException("Giờ kết thúc phải sau giờ bắt đầu!");
-            }
-        }
-        if (schedule.getMaxPatients() == null || schedule.getMaxPatients() <= 0) {
-            throw new IllegalArgumentException("Số bệnh nhân tối đa phải lớn hơn 0!");
-        }
+        validateBasicFields(schedule);
+        validateNoOverlap(null, schedule);
 
+        if (schedule.getStatus() == null || schedule.getStatus().isBlank()) {
+            schedule.setStatus("MoDangKy");
+        }
         schedule.setId(generateNextScheduleId());
         schedule.setDeleted(false);
-        return scheduleRepository.save(schedule);
+        return withSlotStats(scheduleRepository.save(schedule));
     }
 
     @Override
     public DoctorSchedule updateSchedule(String id, DoctorSchedule schedule) {
-        DoctorSchedule existing = scheduleRepository.findById(id).orElse(null);
+        DoctorSchedule existing = scheduleRepository.findById(id)
+                .filter(s -> !Boolean.TRUE.equals(s.getDeleted()))
+                .orElse(null);
         if (existing == null) {
             return null;
         }
+        validateBasicFields(schedule);
+        validateNoOverlap(id, schedule);
+
+        long booked = appointmentRepository.countActiveAppointmentsByScheduleId(id);
+        if (schedule.getMaxPatients() < booked) {
+            throw new IllegalArgumentException(
+                    "Số slot tối đa (" + schedule.getMaxPatients()
+                            + ") không thể nhỏ hơn số bệnh nhân đã đăng ký (" + booked + ")!");
+        }
+
         existing.setDoctor(schedule.getDoctor());
         existing.setRoom(schedule.getRoom());
         existing.setExaminationDate(schedule.getExaminationDate());
         existing.setStartTime(schedule.getStartTime());
         existing.setEndTime(schedule.getEndTime());
         existing.setMaxPatients(schedule.getMaxPatients());
-        existing.setStatus(schedule.getStatus());
-        return scheduleRepository.save(existing);
+        if (!"Huy".equalsIgnoreCase(schedule.getStatus())) {
+            existing.setStatus(booked >= schedule.getMaxPatients() ? "DaDay" : "MoDangKy");
+        } else {
+            existing.setStatus("Huy");
+        }
+        return withSlotStats(scheduleRepository.save(existing));
     }
 
     @Override
@@ -107,8 +114,72 @@ public class DoctorScheduleServiceImpl implements DoctorScheduleService {
 
     @Override
     public List<DoctorSchedule> getSchedulesByDoctorAndDate(String doctorId, LocalDate date) {
-        return scheduleRepository.findByDoctorIdAndExaminationDate(doctorId, date);
+        return withSlotStats(scheduleRepository.findByDoctorIdAndExaminationDate(doctorId, date));
     }
 
+    private void validateBasicFields(DoctorSchedule schedule) {
+        if (schedule.getDoctor() == null || schedule.getDoctor().getId() == null || schedule.getDoctor().getId().isBlank()) {
+            throw new IllegalArgumentException("Bác sĩ không được để trống!");
+        }
+        if (schedule.getRoom() == null || schedule.getRoom().getId() == null || schedule.getRoom().getId().isBlank()) {
+            throw new IllegalArgumentException("Phòng khám không được để trống!");
+        }
+        if (schedule.getExaminationDate() == null) {
+            throw new IllegalArgumentException("Ngày khám không được để trống!");
+        }
+        if (schedule.getStartTime() == null || schedule.getEndTime() == null) {
+            throw new IllegalArgumentException("Vui lòng chọn ca trực (giờ bắt đầu và giờ kết thúc)!");
+        }
+        if (!schedule.getEndTime().isAfter(schedule.getStartTime())) {
+            throw new IllegalArgumentException("Giờ kết thúc phải sau giờ bắt đầu!");
+        }
+        if (schedule.getMaxPatients() == null || schedule.getMaxPatients() <= 0) {
+            throw new IllegalArgumentException("Số slot tối đa phải lớn hơn 0!");
+        }
+    }
 
+    private void validateNoOverlap(String excludeScheduleId, DoctorSchedule target) {
+        List<DoctorSchedule> sameDay = scheduleRepository.findByExaminationDateAndDeletedFalse(target.getExaminationDate());
+        LocalTime newStart = target.getStartTime();
+        LocalTime newEnd = target.getEndTime();
+        String doctorId = target.getDoctor().getId();
+        String roomId = target.getRoom().getId();
+
+        for (DoctorSchedule other : sameDay) {
+            if (excludeScheduleId != null && Objects.equals(excludeScheduleId, other.getId())) {
+                continue;
+            }
+            if ("Huy".equalsIgnoreCase(other.getStatus())) {
+                continue;
+            }
+            if (other.getStartTime() == null || other.getEndTime() == null) {
+                continue;
+            }
+            boolean overlaps = other.getStartTime().isBefore(newEnd) && newStart.isBefore(other.getEndTime());
+            if (!overlaps) {
+                continue;
+            }
+            if (other.getDoctor() != null && Objects.equals(doctorId, other.getDoctor().getId())) {
+                throw new IllegalArgumentException("Bác sĩ " + doctorId + " đã có lịch trực trùng khung giờ "
+                        + other.getStartTime() + " - " + other.getEndTime() + " ngày " + target.getExaminationDate() + "!");
+            }
+            if (other.getRoom() != null && Objects.equals(roomId, other.getRoom().getId())) {
+                throw new IllegalArgumentException("Phòng " + roomId + " đã được phân lịch trùng khung giờ "
+                        + other.getStartTime() + " - " + other.getEndTime() + " ngày " + target.getExaminationDate() + "!");
+            }
+        }
+    }
+
+    private List<DoctorSchedule> withSlotStats(List<DoctorSchedule> list) {
+        list.forEach(this::withSlotStats);
+        return list;
+    }
+
+    private DoctorSchedule withSlotStats(DoctorSchedule schedule) {
+        long booked = appointmentRepository.countActiveAppointmentsByScheduleId(schedule.getId());
+        long max = schedule.getMaxPatients() != null ? schedule.getMaxPatients() : 0L;
+        schedule.setBookedCount(booked);
+        schedule.setRemainingSlots(Math.max(0L, max - booked));
+        return schedule;
+    }
 }

@@ -1,4 +1,4 @@
-import React from "react";
+import { getShiftMeta } from "../scheduleConstants.js";
 
 export function ScheduleListTable({
   searchTerm,
@@ -38,8 +38,8 @@ export function ScheduleListTable({
               <th>Phòng</th>
               <th>Bác Sĩ</th>
               <th>Ngày Khám</th>
-              <th>Khung Giờ</th>
-              <th>Tối Đa</th>
+              <th>Ca Trực</th>
+              <th>Slot (Còn / Tổng)</th>
               <th>Trạng Thái</th>
               <th>Thao Tác</th>
             </tr>
@@ -72,54 +72,89 @@ export function ScheduleListTable({
                 </td>
               </tr>
             ) : (
-              filteredSchedules.map((item) => (
-                <tr key={item.id}>
-                  <td>{item.id}</td>
-                  <td>
-                    <span className="badge-room">{item.roomId}</span>
-                  </td>
-                  <td>{item.doctor ? item.doctor.id : "N/A"}</td>
-                  <td>{item.examinationDate}</td>
-                  <td style={{ color: "#546e7a" }}>
-                    {item.startTime} - {item.endTime}
-                  </td>
-                  <td>{item.maxPatients} BN</td>
-                  <td>
-                    <span
-                      className={`badge-status ${
-                        item.status === "MoDangKy" ||
-                        item.status === "AVAILABLE"
-                          ? "badge-available"
-                          : "badge-other"
-                      }`}
-                    >
-                      {item.status}
-                    </span>
-                  </td>
-                  <td>
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "6px",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <button
-                        className="btn-edit-action"
-                        onClick={() => onOpenEditModal(item)}
+              filteredSchedules.map((item) => {
+                const shiftMeta = getShiftMeta(item.startTime, item.endTime);
+                const maxSlots = Number(item.maxPatients ?? 0);
+                const booked = Number(item.bookedCount ?? 0);
+                const remaining =
+                  item.remainingSlots !== undefined &&
+                  item.remainingSlots !== null
+                    ? Number(item.remainingSlots)
+                    : Math.max(0, maxSlots - booked);
+                const roomCode = item.roomId || item.room?.id || "N/A";
+                const isOpenStatus =
+                  (item.status === "MoDangKy" || item.status === "AVAILABLE") &&
+                  remaining > 0;
+                return (
+                  <tr key={item.id}>
+                    <td>{item.id}</td>
+                    <td>
+                      <span className="badge-room">{roomCode}</span>
+                    </td>
+                    <td>{item.doctor ? item.doctor.id : "N/A"}</td>
+                    <td>{item.examinationDate}</td>
+                    <td style={{ color: "#334155" }}>
+                      <div style={{ fontWeight: 600 }}>
+                        {shiftMeta.shortLabel}
+                      </div>
+                      <div style={{ fontSize: "12px", color: "#64748b" }}>
+                        {shiftMeta.timeRange}
+                      </div>
+                    </td>
+                    <td>
+                      <div
+                        style={{
+                          fontWeight: 600,
+                          color: remaining > 0 ? "#0f766e" : "#dc2626",
+                        }}
                       >
-                        Sửa
-                      </button>
-                      <button
-                        className="btn-delete"
-                        onClick={() => onDeleteSchedule(item.id)}
+                        Còn {remaining}/{maxSlots}
+                      </div>
+                      <div style={{ fontSize: "12px", color: "#64748b" }}>
+                        Đã đặt: {booked}
+                      </div>
+                    </td>
+                    <td>
+                      <span
+                        className={`badge-status ${
+                          isOpenStatus
+                            ? "badge-available"
+                            : item.status === "DaDay" || remaining <= 0
+                              ? "badge-full"
+                              : "badge-other"
+                        }`}
                       >
-                        Xóa
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
+                        {item.status === "DaDay" ||
+                        (item.status !== "Huy" && remaining <= 0)
+                          ? "Hết slot (DaDay)"
+                          : item.status}
+                      </span>
+                    </td>
+                    <td>
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: "6px",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <button
+                          className="btn-edit-action"
+                          onClick={() => onOpenEditModal(item)}
+                        >
+                          Sửa
+                        </button>
+                        <button
+                          className="btn-delete"
+                          onClick={() => onDeleteSchedule(item.id)}
+                        >
+                          Xóa
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>

@@ -1,4 +1,14 @@
-import React from "react";
+import {
+  getShiftMeta,
+  normalizeHHmm,
+} from "../../SchedulePage/scheduleConstants.js";
+
+function getCurrentHHmm() {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, "0")}:${String(
+    now.getMinutes(),
+  ).padStart(2, "0")}`;
+}
 
 export default function Step2ScheduleSelect({
   today,
@@ -10,6 +20,8 @@ export default function Step2ScheduleSelect({
   onBack,
   onNext,
 }) {
+  const nowHHmm = getCurrentHHmm();
+
   return (
     <div>
       <div className="form-group">
@@ -25,7 +37,7 @@ export default function Step2ScheduleSelect({
         </div>
 
         <div>
-          <label className="input-label">Các Ca Khám Còn Nhận Khách:</label>
+          <label className="input-label">Chọn Ca Khám (4 ca/ngày):</label>
           {loading ? (
             <p style={{ color: "#64748b" }}>Đang nạp các ca trực...</p>
           ) : availableSchedules.length === 0 ? (
@@ -37,35 +49,69 @@ export default function Step2ScheduleSelect({
                 color: "#856404",
               }}
             >
-              Không có ca trực nào còn mở đăng ký trong ngày này. Vui lòng chọn
-              ngày khác!
+              Không có ca trực nào trong ngày này. Vui lòng chọn ngày khác!
             </div>
           ) : (
             <div className="schedules-grid">
               {availableSchedules.map((item) => {
+                const shiftMeta = getShiftMeta(item.startTime, item.endTime);
+                const maxSlots = Number(item.maxPatients ?? 0);
+                const booked = Number(item.bookedCount ?? 0);
+                const remaining =
+                  item.remainingSlots !== undefined &&
+                  item.remainingSlots !== null
+                    ? Number(item.remainingSlots)
+                    : Math.max(0, maxSlots - booked);
+                const isFull = item.status === "DaDay" || remaining <= 0;
+                const isPastToday =
+                  bookingData.examinationDate === today &&
+                  Boolean(shiftMeta.endTime) &&
+                  normalizeHHmm(item.endTime) <= nowHHmm;
+                const isClosed =
+                  item.status !== "MoDangKy" && item.status !== "AVAILABLE";
+                const isDisabled = isFull || isPastToday || isClosed;
                 const isSelected =
-                  bookingData.selectedSchedule?.id === item.id;
+                  !isDisabled && bookingData.selectedSchedule?.id === item.id;
+                const roomCode = item.roomId || item.room?.id || "N/A";
+                const roomLabel = item.room?.roomName
+                  ? `${roomCode} - ${item.room.roomName}`
+                  : roomCode;
+
                 return (
                   <div
                     key={item.id}
-                    className={`schedule-card ${isSelected ? "selected" : ""}`}
-                    onClick={() =>
+                    className={`schedule-card ${isSelected ? "selected" : ""} ${
+                      isDisabled ? "is-disabled" : ""
+                    }`}
+                    onClick={() => {
+                      if (isDisabled) return;
                       setBookingData((prev) => ({
                         ...prev,
                         selectedSchedule: item,
-                      }))
-                    }
+                      }));
+                    }}
                   >
-                    <h4>
-                      Ca: {item.startTime} - {item.endTime}
-                    </h4>
+                    <div className="schedule-card-top">
+                      <h4>{shiftMeta.shortLabel}</h4>
+                      {isPastToday ? (
+                        <span className="slot-badge slot-expired">
+                          Đã qua giờ
+                        </span>
+                      ) : isFull ? (
+                        <span className="slot-badge slot-full">Hết slot</span>
+                      ) : (
+                        <span className="slot-badge slot-available">
+                          Còn {remaining}/{maxSlots} slot
+                        </span>
+                      )}
+                    </div>
+                    <p className="schedule-time-range">{shiftMeta.timeRange}</p>
                     <p>
-                      Mã ca: <b>{item.id}</b>
+                      Phòng: <span className="badge-room">{roomLabel}</span>
                     </p>
-                    <p>
-                      Phòng: <span className="badge-room">{item.roomId}</span>
+                    <p style={{ fontSize: "12px", color: "#64748b" }}>
+                      Mã ca: <b>{item.id}</b> · Đã đặt: {booked}/{maxSlots}
                     </p>
-                    <p>Chỉ tiêu: {item.maxPatients} BN</p>
                   </div>
                 );
               })}
