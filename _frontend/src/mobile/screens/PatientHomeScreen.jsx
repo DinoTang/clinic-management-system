@@ -23,12 +23,6 @@ function hhmm(value) {
   return value ? String(value).slice(0, 5) : "";
 }
 
-const quickLinks = [
-  { id: "prescription", label: "Đơn thuốc", icon: "pill", tone: "purple" },
-  { id: "invoices", label: "Hóa đơn", icon: "invoice", tone: "orange" },
-  { id: "profile", label: "Thông tin cá nhân", icon: "shield", tone: "teal" },
-];
-
 function PatientHomeScreen({ onNavigate, Icon, doctorGender = "MALE", patientId }) {
   const [nextAppointment, setNextAppointment] = useState(null);
   const [loading, setLoading] = useState(!!patientId);
@@ -79,194 +73,135 @@ function PatientHomeScreen({ onNavigate, Icon, doctorGender = "MALE", patientId 
     };
   }, [patientId]);
 
-  let dateTile = null;
+  const isDone = (apt) =>
+    apt.status === "HoanTat" || apt.status === "COMPLETED" || apt.queueStatus === "DaKham" || apt.queueStatus === "HoanTat";
+  const isDeferred = (apt) => apt.deferred || (apt.deferCount && apt.deferCount > 0);
+
+  let visitDate = null;
   if (nextAppointment) {
     const date = new Date(`${nextAppointment.date}T00:00:00`);
-    const weekday = new Intl.DateTimeFormat("vi-VN", { weekday: "long" })
-      .format(date)
-      .replace(/^./, (char) => char.toUpperCase());
-    dateTile = {
-      weekday,
-      day: date.getDate(),
-      monthYear: `Th${date.getMonth() + 1} ${date.getFullYear()}`,
+    visitDate = {
+      weekday: new Intl.DateTimeFormat("vi-VN", { weekday: "long" })
+        .format(date)
+        .replace(/^./, (char) => char.toUpperCase()),
+      dayMonth: `${date.getDate()} tháng ${date.getMonth() + 1}`,
     };
   }
+  const queued = nextAppointment && (nextAppointment.queueNumber != null || nextAppointment.status === "DaDen");
+
+  const menu = [
+    { id: "appointments", label: "Lịch khám của tôi", hint: "Xem, đổi hoặc hủy lịch hẹn", icon: "calendar" },
+    { id: "records", label: "Hồ sơ bệnh án", hint: "Kết quả các lần khám", icon: "records" },
+    { id: "prescription", label: "Đơn thuốc", hint: "Thuốc và cách dùng", icon: "pill" },
+    { id: "invoices", label: "Hóa đơn", hint: "Chi phí đã thanh toán", icon: "invoice" },
+    { id: "profile", label: "Thông tin cá nhân", hint: "Số điện thoại, địa chỉ, tiền sử", icon: "shield" },
+  ];
 
   return (
-    <div className="dashboard-page">
-      <section className="welcome-banner">
-        <div className="welcome-copy">
-          <h2>Chăm sóc sức khỏe là ưu tiên hàng đầu</h2>
-          <p>Đặt lịch khám dễ dàng, nhận kết quả nhanh chóng</p>
-        </div>
-      </section>
-
-      <section className="primary-actions" aria-label="Thao tác nhanh">
-        <button
-          className="primary-action appointment-action"
-          onClick={() => onNavigate("appointments")}
-          type="button"
-        >
-          <span className="action-icon">
-            <Icon name="calendar" size={28} />
-          </span>
-          <span>Đặt lịch khám</span>
-          <Icon name="chevron" size={22} />
-        </button>
-        <button
-          className="primary-action record-action"
-          onClick={() => onNavigate("records")}
-          type="button"
-        >
-          <span className="action-icon">
-            <Icon name="records" size={28} />
-          </span>
-          <span>Hồ sơ bệnh án</span>
-          <Icon name="chevron" size={22} />
-        </button>
-      </section>
-
-      <section className="upcoming-section">
-        <div className="section-heading">
-          <h2>Lịch hẹn sắp tới</h2>
-          <button
-            className="text-link"
-            onClick={() => onNavigate("appointments")}
-            type="button"
-          >
-            Xem tất cả <Icon name="chevron" size={18} />
-          </button>
-        </div>
-
+    <div className="home">
+      <section aria-live="polite" className={`visit-pass${queued ? " is-queued" : ""}${!nextAppointment && !loading ? " is-empty" : ""}`}>
         {loading ? (
-          <p className="workspace-note">Đang tải lịch hẹn...</p>
-        ) : nextAppointment ? (
-          <div className="upcoming-card-wrapper">
-            <button
-              className="upcoming-card"
-              onClick={() => onNavigate("appointments")}
-              type="button"
-            >
-              <span className="date-tile">
-                <span>{dateTile.weekday}</span>
-                <strong>{dateTile.day}</strong>
-                <span>{dateTile.monthYear}</span>
-              </span>
-              <span className="appointment-info">
-                <span className="doctor-line">
-                  <span className="doctor-avatar">
-                    <Avatar gender={doctorGender} type="doctor" />
-                  </span>
-                  <span className="doctor-copy">
-                    <strong>{nextAppointment.doctorName || "BS. Chưa cập nhật"}</strong>
-                    <span>{nextAppointment.specialtyName || "Chuyên khoa khám"}</span>
-                  </span>
-                  <span className="appointment-status status-active">
-                    {upcomingStatusLabels[nextAppointment.status] || nextAppointment.status}
-                  </span>
+          <div className="visit-pass__main">
+            <p className="visit-pass__label">Lịch khám sắp tới</p>
+            <p className="visit-pass__loading">Đang tải lịch khám…</p>
+          </div>
+        ) : !nextAppointment ? (
+          <div className="visit-pass__main">
+            <p className="visit-pass__label">Lịch khám sắp tới</p>
+            <h2 className="visit-pass__title">Bạn chưa có lịch khám nào</h2>
+            <p className="visit-pass__note">Đặt lịch trước để có giờ khám cố định và không phải xếp hàng lâu tại quầy.</p>
+          </div>
+        ) : queued ? (
+          <>
+            <div className="visit-pass__main">
+              <p className="visit-pass__status">
+                <span className="visit-pass__pulse" />
+                {isDone(nextAppointment)
+                  ? "Đã hoàn tất khám"
+                  : nextAppointment.queueStatus === "DangKham"
+                    ? "Đến lượt bạn, mời vào phòng"
+                    : isDeferred(nextAppointment)
+                      ? `Nhỡ lượt lần ${nextAppointment.deferCount || 1}, đang chờ gọi lại`
+                      : "Đã tiếp đón, đang chờ gọi"}
+              </p>
+              <div className="visit-pass__queue">
+                <strong>
+                  {nextAppointment.queueNumber != null ? String(nextAppointment.queueNumber).padStart(2, "0") : "--"}
+                </strong>
+                <span>Số thứ tự của bạn</span>
+              </div>
+            </div>
+            <div className="visit-pass__stub">
+              <dl className="visit-pass__facts">
+                <div><dt>Phòng</dt><dd>{nextAppointment.roomName || "Lễ tân sẽ báo"}</dd></div>
+                <div><dt>Bác sĩ</dt><dd>{nextAppointment.doctorName || "Chưa phân công"}</dd></div>
+              </dl>
+              <p className="visit-pass__hint">
+                {isDeferred(nextAppointment) && nextAppointment.queueStatus === "ChoKham"
+                  ? "Bạn vắng mặt khi được gọi nên lượt đã chuyển xuống cuối hàng chờ. Số thứ tự giữ nguyên, hãy có mặt trước cửa phòng."
+                  : "Chú ý loa gọi và màn hình trước cửa phòng khám."}
+              </p>
+            </div>
+          </>
+        ) : (
+          <>
+            <button className="visit-pass__main visit-pass__open" onClick={() => onNavigate("appointments")} type="button">
+              <span className="visit-pass__label">Lịch khám sắp tới</span>
+              <span className="visit-pass__date">
+                <strong>{visitDate.weekday}, {visitDate.dayMonth}</strong>
+                <span>
+                  {hhmm(nextAppointment.time)}
+                  {nextAppointment.endTime ? ` – ${hhmm(nextAppointment.endTime)}` : ""}
                 </span>
-                <span className="appointment-detail">
-                  <Icon name="clock" size={19} />
-                  <span>
-                    {hhmm(nextAppointment.time)}
-                    {nextAppointment.endTime ? ` - ${hhmm(nextAppointment.endTime)}` : ""}
-                  </span>
-                </span>
-                {nextAppointment.roomName && (
-                  <span className="appointment-detail">
-                    <Icon name="pin" size={19} />
-                    <span>{nextAppointment.roomName}</span>
-                  </span>
-                )}
               </span>
-              <span className="card-chevron">
-                <Icon name="chevron" size={21} />
+              <span className="visit-pass__chip">
+                {upcomingStatusLabels[nextAppointment.status] || nextAppointment.status}
               </span>
             </button>
-            {(nextAppointment.queueNumber != null || nextAppointment.status === "DaDen") ? (
-              <div className="queue-ticket-card">
-                <div className="queue-ticket-header">
-                  <span className="queue-ticket-pill">
-                    <span className="queue-pulse-dot" />
-                    {(nextAppointment.status === "HoanTat" || nextAppointment.status === "COMPLETED" || nextAppointment.queueStatus === "DaKham" || nextAppointment.queueStatus === "HoanTat")
-                      ? "Đã hoàn tất khám"
-                      : nextAppointment.queueStatus === "DangKham"
-                      ? "Đang khám"
-                      : (nextAppointment.deferred || (nextAppointment.deferCount && nextAppointment.deferCount > 0))
-                      ? `Nhỡ lượt (lần ${nextAppointment.deferCount || 1}) · Đang chờ khám`
-                      : "Đã tiếp đón · Đang chờ khám"}
+            <div className="visit-pass__stub">
+              <div className="visit-pass__doctor">
+                <span className="visit-pass__avatar">
+                  <Avatar gender={doctorGender} type="doctor" />
+                </span>
+                <span>
+                  <strong>{nextAppointment.doctorName || "Bác sĩ sẽ được phân công"}</strong>
+                  <span>
+                    {nextAppointment.specialtyName || "Chuyên khoa khám"}
+                    {nextAppointment.roomName ? ` · ${nextAppointment.roomName}` : ""}
                   </span>
-                  {nextAppointment.roomName && (
-                    <span className="queue-ticket-room">
-                      <Icon name="pin" size={15} /> {nextAppointment.roomName}
-                    </span>
-                  )}
-                </div>
-                <div className="queue-ticket-content">
-                  <div className="queue-ticket-number">
-                    <span className="queue-number-caption">SỐ THỨ TỰ</span>
-                    <strong className="queue-number-digit">
-                      {nextAppointment.queueNumber != null
-                        ? String(nextAppointment.queueNumber).padStart(2, "0")
-                        : "--"}
-                    </strong>
-                  </div>
-                  <div className="queue-ticket-details">
-                    <p className="queue-doctor-name">
-                      Bác sĩ: <strong>{nextAppointment.doctorName || "Chưa phân công"}</strong>
-                    </p>
-                    <p className="queue-instruction">
-                      {(nextAppointment.deferred || (nextAppointment.deferCount && nextAppointment.deferCount > 0)) && nextAppointment.queueStatus === "ChoKham"
-                        ? "Bạn đã vắng mặt khi được gọi. Số thứ tự vẫn giữ nguyên, lượt của bạn đã được chuyển xuống cuối hàng chờ. Vui lòng có mặt trước cửa phòng khám."
-                        : "Vui lòng chú ý loa gọi và màn hình trước cửa phòng khám."}
-                    </p>
-                  </div>
-                </div>
+                </span>
               </div>
-            ) : (
-              <button
-                className="qr-show-button"
-                onClick={() => setShowQr(true)}
-                type="button"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
-                  <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/>
-                  <rect x="19" y="14" width="2" height="2"/><rect x="14" y="19" width="2" height="2"/>
-                  <rect x="18" y="18" width="3" height="3"/>
+              <button className="visit-pass__qr" onClick={() => setShowQr(true)} type="button">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" />
+                  <rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="3" height="3" />
+                  <rect x="19" y="14" width="2" height="2" /><rect x="14" y="19" width="2" height="2" />
+                  <rect x="18" y="18" width="3" height="3" />
                 </svg>
                 Hiện mã QR để check-in
               </button>
-            )}
-          </div>
-        ) : (
-          <p className="workspace-note">
-            Bạn chưa có lịch hẹn sắp tới. Bấm “Đặt lịch khám” để tạo lịch mới.
-          </p>
+            </div>
+          </>
         )}
       </section>
 
-      <section className="quick-section">
-        <div className="section-heading">
-          <h2>Tiện ích nhanh</h2>
-        </div>
-        <div className="quick-links">
-          {quickLinks.map((link) => (
-            <button
-              className="quick-link"
-              key={link.id}
-              onClick={() => onNavigate(link.id)}
-              type="button"
-            >
-              <span className={`quick-link-icon ${link.tone}`}>
-                <Icon name={link.icon} size={29} />
-              </span>
-              <span className="quick-link-label">{link.label}</span>
-              <Icon name="chevron" size={18} />
-            </button>
-          ))}
-        </div>
-      </section>
+      <button className="home-book" onClick={() => onNavigate("booking")} type="button">
+        <span className="home-book__plus" aria-hidden="true" />
+        Đặt lịch khám mới
+      </button>
+
+      <nav aria-label="Dịch vụ của bạn" className="home-menu">
+        {menu.map((item) => (
+          <button className="home-menu__row" key={item.id} onClick={() => onNavigate(item.id)} type="button">
+            <span className="home-menu__icon"><Icon name={item.icon} size={22} /></span>
+            <span className="home-menu__text">
+              <strong>{item.label}</strong>
+              <span>{item.hint}</span>
+            </span>
+            <Icon name="chevron" size={18} />
+          </button>
+        ))}
+      </nav>
 
       {showQr && nextAppointment && (
         <div className="qr-modal-backdrop" onClick={() => setShowQr(false)}>
@@ -280,32 +215,16 @@ function PatientHomeScreen({ onNavigate, Icon, doctorGender = "MALE", patientId 
                 value={nextAppointment.id}
                 size={200}
                 bgColor="#ffffff"
-                fgColor="#123b62"
+                fgColor="#133A6F"
                 level="M"
                 style={{ display: "block", margin: "0 auto" }}
               />
               <p className="qr-appointment-id">{nextAppointment.id}</p>
-              <p className="qr-hint">
-                Đưa mã này cho nhân viên lễ tân quét để check-in
-              </p>
+              <p className="qr-hint">Đưa mã này cho lễ tân quét để check-in.</p>
             </div>
           </div>
         </div>
       )}
-      <button
-        className="health-reminder"
-        onClick={() => onNavigate("appointments")}
-        type="button"
-      >
-        <span className="reminder-icon">
-          <Icon name="heart" size={36} />
-        </span>
-        <span className="reminder-copy">
-          <strong>Vì một sức khỏe tốt hơn</strong>
-          <span>Đừng quên tái khám theo lịch hẹn của bác sĩ.</span>
-        </span>
-        <Icon name="chevron" size={21} />
-      </button>
     </div>
   );
 }

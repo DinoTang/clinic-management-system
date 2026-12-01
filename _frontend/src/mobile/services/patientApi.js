@@ -36,6 +36,25 @@ export async function getMedicalRecords(patientId) {
   return data;
 }
 
+/** Trợ lý AI (Gemini qua backend). Trả về true nếu máy chủ đã bật trợ lý. */
+export async function getAssistantStatus() {
+  const { data } = await axios.get(apiUrl("/api/assistant/status"));
+  return Boolean(data?.data?.available);
+}
+
+/**
+ * Gửi câu hỏi cùng lịch sử gần nhất ([{ role: "user"|"assistant", content }]).
+ * Trả về câu trả lời dạng chuỗi.
+ */
+export async function askAssistant(message, history = []) {
+  const { data } = await axios.post(
+    apiUrl("/api/assistant/chat"),
+    { message, history },
+    { timeout: 45000 },
+  );
+  return data?.data?.reply ?? "";
+}
+
 export function errorMessage(error, fallback) {
   return error?.response?.data?.message || error?.message || fallback;
 }

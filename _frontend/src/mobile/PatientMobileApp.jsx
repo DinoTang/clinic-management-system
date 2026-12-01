@@ -6,8 +6,10 @@ import { signOutGoogleNative } from "./services/nativeGoogleAuth";
 import { isAndroidApp } from "../config/serverConfig";
 import "./PatientMobileApp.css";
 import "./PatientWorkspace.css";
+import AssistantBubble from "./components/AssistantBubble";
 import Avatar from "./components/Avatar";
 import AuthPage from "./screens/AuthPage";
+import "./theme.css";
 import PatientHomeScreen from "./screens/PatientHomeScreen";
 import PatientWorkspace from "./screens/PatientWorkspace";
 
@@ -146,6 +148,8 @@ function App() {
     patientProfile ? "home" : "auth",
   );
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantVisible, setAssistantVisible] = useState(true);
   const [appointments, setAppointments] = useState([
     {
       id: "LH20261014001",
@@ -207,11 +211,21 @@ function App() {
 
   const requestLogout = () => setShowLogoutConfirmation(true);
 
+  // "assistant" không còn là một trang riêng: mở khung chat của bong bóng Gobi.
+  const navigate = (page) => {
+    if (page === "assistant") {
+      setAssistantVisible(true);
+      setAssistantOpen(true);
+      return;
+    }
+    setCurrentPage(page);
+  };
+
   // Nút Back của Android: đóng hộp thoại / quay về Trang chủ trước, ở Trang chủ thì thoát app.
-  const backStateRef = useRef({ currentPage, showLogoutConfirmation });
+  const backStateRef = useRef({ currentPage, showLogoutConfirmation, assistantOpen });
   useEffect(() => {
-    backStateRef.current = { currentPage, showLogoutConfirmation };
-  }, [currentPage, showLogoutConfirmation]);
+    backStateRef.current = { currentPage, showLogoutConfirmation, assistantOpen };
+  }, [currentPage, showLogoutConfirmation, assistantOpen]);
 
   useEffect(() => {
     if (!isAndroidApp()) return undefined;
@@ -224,6 +238,8 @@ function App() {
         const state = backStateRef.current;
         if (Swal.isVisible()) {
           Swal.close();
+        } else if (state.assistantOpen) {
+          setAssistantOpen(false);
         } else if (state.showLogoutConfirmation) {
           setShowLogoutConfirmation(false);
         } else if (state.currentPage !== "home" && state.currentPage !== "auth") {
@@ -249,6 +265,8 @@ function App() {
     delete axios.defaults.headers.common.Authorization;
     signOutGoogleNative();
     setShowLogoutConfirmation(false);
+    setAssistantOpen(false);
+    setAssistantVisible(true);
     setPatientProfile(null);
     setCurrentPage("auth");
   };
@@ -407,7 +425,7 @@ function App() {
       ? currentPage
       : currentPage === "booking"
         ? "appointments"
-        : currentPage === "notifications" || currentPage === "assistant"
+        : currentPage === "notifications"
           ? "home"
           : "records";
 
@@ -441,7 +459,7 @@ function App() {
       <main className="app-main">
         {currentPage === "home" ? (
           <PatientHomeScreen
-            onNavigate={setCurrentPage}
+            onNavigate={navigate}
             Icon={Icon}
             doctorGender="MALE"
             patientId={patientProfile?.patientId}
@@ -449,7 +467,7 @@ function App() {
         ) : (
           <PatientWorkspace
             page={currentPage}
-            onNavigate={setCurrentPage}
+            onNavigate={navigate}
             Icon={Icon}
             appointments={appointments}
             setAppointments={setAppointments}
@@ -483,6 +501,14 @@ function App() {
           </button>
         ))}
       </nav>
+
+      <AssistantBubble
+        key={patientProfile?.patientId || "patient"}
+        onOpenChange={setAssistantOpen}
+        onVisibleChange={setAssistantVisible}
+        open={assistantOpen}
+        visible={assistantVisible}
+      />
 
       {toast && (
         <div className="patient-toast" role="status">

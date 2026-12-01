@@ -1,0 +1,688 @@
+/*
+ * MediGo – lớp giao diện cho app bệnh nhân.
+ * Màu lấy từ logo (navy + xanh MediGo), chữ Be Vietnam Pro.
+ * Điểm nhấn duy nhất: "phiếu khám" màu navy ở Trang chủ; mọi thứ khác giữ yên, phẳng, viền mảnh.
+ * File này được nạp SAU các CSS cũ nên chỉ ghi đè, không đổi logic.
+ */
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource/be-vietnam-pro/700.css";
+@import "@fontsource/be-vietnam-pro/800.css";
+
+:root {
+  --mg-navy: #133a6f;
+  --mg-navy-deep: #0e2d57;
+  --mg-blue: #2e8bfe;
+  --mg-blue-press: #1f76e6;
+  --mg-paper: #f5f8fc;
+  --mg-mist: #e4edf8;
+  --mg-line: #dbe5f1;
+  --mg-ink-soft: #5b7393;
+  --mg-mint: #12a873;
+  --mg-coral: #e5484d;
+  --mg-font: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ---------- Nền & chữ ---------- */
+.app-shell,
+.auth-page,
+.assistant-panel,
+.assistant-bubble__hint,
+.qr-modal {
+  font-family: var(--mg-font);
+}
+
+.app-shell button,
+.app-shell input,
+.app-shell select,
+.app-shell textarea,
+.auth-page button,
+.auth-page input,
+.auth-page select {
+  font-family: inherit;
+}
+
+.app-shell {
+  color: var(--mg-navy);
+  background: var(--mg-paper);
+}
+
+/* ---------- Thanh tiêu đề ---------- */
+.app-shell .app-header {
+  min-height: 84px;
+  padding: 14px 20px 10px;
+}
+
+.app-shell .patient-greeting > span {
+  color: var(--mg-ink-soft);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.app-shell .patient-greeting h1 {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--mg-navy);
+  font-size: clamp(20px, 5.4vw, 25px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.app-shell .patient-greeting p {
+  display: none;
+}
+
+.app-shell .header-icon-button {
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--mg-line);
+  color: var(--mg-navy);
+  background: #fff;
+}
+
+.app-shell .patient-avatar {
+  width: 46px;
+  height: 46px;
+  background: var(--mg-mist);
+}
+
+.app-shell .notification-dot {
+  top: 9px;
+  right: 10px;
+  border-color: #fff;
+  background: var(--mg-coral);
+}
+
+/* ---------- Thanh điều hướng dưới ---------- */
+.app-shell .bottom-nav {
+  min-height: 70px;
+  border-top: 1px solid var(--mg-line);
+  background: #fff;
+  box-shadow: none;
+}
+
+.app-shell .bottom-nav-item {
+  color: #7d92ad;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.app-shell .bottom-nav-item .bottom-nav-icon {
+  width: 56px;
+  height: 30px;
+  border-radius: 15px;
+  transition: background 0.2s ease;
+}
+
+.app-shell .bottom-nav-item.is-active {
+  color: var(--mg-navy);
+  font-weight: 700;
+}
+
+.app-shell .bottom-nav-item.is-active .bottom-nav-icon {
+  color: var(--mg-blue);
+  background: var(--mg-mist);
+}
+
+.app-shell .bottom-nav-item.is-active::after {
+  display: none;
+}
+
+.app-shell .bottom-nav-item > span:last-child {
+  transform: none;
+}
+
+/* ---------- Trang chủ ---------- */
+.home {
+  display: grid;
+  gap: 16px;
+  padding: 6px 20px 28px;
+}
+
+/* Phiếu khám */
+.visit-pass {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  color: #fff;
+  background: var(--mg-navy);
+}
+
+.visit-pass::before {
+  /* chữ "o+" của logo làm hình chìm */
+  position: absolute;
+  top: -46px;
+  right: -46px;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  background:
+    linear-gradient(#ffffff14, #ffffff14) center / 22px 92px no-repeat,
+    linear-gradient(#ffffff14, #ffffff14) center / 92px 22px no-repeat,
+    #2e8bfe2e;
+  content: "";
+  pointer-events: none;
+}
+
+.visit-pass__main {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 20px 20px 22px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+}
+
+.visit-pass__open {
+  cursor: pointer;
+}
+
+.visit-pass__label {
+  margin: 0;
+  color: #a9c4e6;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.visit-pass__title {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.visit-pass__note,
+.visit-pass__loading {
+  max-width: 34ch;
+  margin: 0;
+  color: #c6d7ee;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.visit-pass__date {
+  display: grid;
+  gap: 2px;
+}
+
+.visit-pass__date strong {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.visit-pass__date span {
+  color: #c6d7ee;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.visit-pass__chip {
+  justify-self: start;
+  margin-top: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  color: #fff;
+  background: #ffffff1f;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Đường răng cưa giữa thân phiếu và cuống phiếu */
+.visit-pass__stub {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px 20px;
+  background: var(--mg-navy-deep);
+}
+
+.visit-pass__stub::before {
+  position: absolute;
+  top: 0;
+  right: 18px;
+  left: 18px;
+  border-top: 2px dashed #ffffff33;
+  content: "";
+}
+
+.visit-pass__stub::after {
+  position: absolute;
+  top: -11px;
+  right: -11px;
+  left: -11px;
+  height: 22px;
+  background:
+    radial-gradient(circle at 11px 11px, var(--mg-paper) 10px, transparent 11px) left / 22px 22px no-repeat,
+    radial-gradient(circle at 11px 11px, var(--mg-paper) 10px, transparent 11px) right / 22px 22px no-repeat;
+  content: "";
+  pointer-events: none;
+}
+
+.visit-pass.is-empty .visit-pass__main {
+  padding-bottom: 24px;
+}
+
+.visit-pass__doctor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.visit-pass__doctor > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.visit-pass__doctor strong {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visit-pass__doctor > span:last-child > span {
+  color: #a9c4e6;
+  font-size: 13px;
+}
+
+.visit-pass__avatar {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #ffffff1f;
+}
+
+.visit-pass__avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.visit-pass__qr {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 14px;
+  color: var(--mg-navy);
+  background: #fff;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.visit-pass__qr:active {
+  background: var(--mg-mist);
+}
+
+/* Trạng thái đã tiếp đón: số thứ tự là nhân vật chính */
+.visit-pass.is-queued {
+  background: var(--mg-blue);
+}
+
+.visit-pass.is-queued .visit-pass__stub {
+  background: var(--mg-navy);
+}
+
+.visit-pass__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.visit-pass__pulse {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 0 #ffffffaa;
+  animation: mg-pulse 1.8s infinite;
+}
+
+@keyframes mg-pulse {
+  70% { box-shadow: 0 0 0 10px #ffffff00; }
+  100% { box-shadow: 0 0 0 0 #ffffff00; }
+}
+
+.visit-pass__queue {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.visit-pass__queue strong {
+  font-size: 84px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+}
+
+.visit-pass__queue span {
+  max-width: 7em;
+  color: #e2eeff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.visit-pass__facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0;
+}
+
+.visit-pass__facts div {
+  min-width: 0;
+}
+
+.visit-pass__facts dt {
+  color: #a9c4e6;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.visit-pass__facts dd {
+  margin: 2px 0 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visit-pass__hint {
+  margin: 0;
+  color: #c6d7ee;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Nút đặt lịch */
+.home-book {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 16px;
+  color: #fff;
+  background: var(--mg-blue);
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.home-book:active {
+  background: var(--mg-blue-press);
+}
+
+.home-book__plus {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.home-book__plus::before,
+.home-book__plus::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 2px;
+  background: var(--mg-blue);
+  content: "";
+  transform: translate(-50%, -50%);
+}
+
+.home-book__plus::before { width: 4px; height: 12px; }
+.home-book__plus::after { width: 12px; height: 4px; }
+
+/* Danh sách dịch vụ */
+.home-menu {
+  overflow: hidden;
+  border: 1px solid var(--mg-line);
+  border-radius: 20px;
+  background: #fff;
+}
+
+.home-menu__row {
+  display: flex;
+  width: 100%;
+  min-height: 68px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 0;
+  color: var(--mg-navy);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.home-menu__row + .home-menu__row {
+  border-top: 1px solid var(--mg-mist);
+}
+
+.home-menu__row:active {
+  background: var(--mg-paper);
+}
+
+.home-menu__row > svg {
+  flex: 0 0 auto;
+  color: #9db0c8;
+}
+
+.home-menu__icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--mg-blue);
+  background: var(--mg-mist);
+}
+
+.home-menu__text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 1px;
+}
+
+.home-menu__text strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.home-menu__text span {
+  color: var(--mg-ink-soft);
+  font-size: 13px;
+}
+
+/* ---------- Các trang trong app ---------- */
+.app-shell .workspace-heading h1 {
+  color: var(--mg-navy);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.app-shell .workspace-heading p {
+  color: var(--mg-ink-soft);
+}
+
+.app-shell .workspace-heading-icon {
+  border-radius: 50%;
+  color: var(--mg-blue);
+  background: var(--mg-mist);
+}
+
+.app-shell .workspace-card {
+  border-color: var(--mg-line);
+  box-shadow: none;
+}
+
+.app-shell .workspace-primary-button {
+  border-radius: 14px;
+  background: var(--mg-blue);
+  box-shadow: none;
+  font-weight: 700;
+}
+
+.app-shell .workspace-primary-button:not(:disabled):active {
+  background: var(--mg-blue-press);
+}
+
+.app-shell .workspace-secondary-button {
+  border-color: var(--mg-line);
+  border-radius: 14px;
+  color: var(--mg-navy);
+  background: #fff;
+  font-weight: 600;
+}
+
+.app-shell .workspace-tabs {
+  background: var(--mg-mist);
+}
+
+.app-shell .workspace-note {
+  color: var(--mg-ink-soft);
+  background: #fff;
+  border: 1px dashed var(--mg-line);
+}
+
+.app-shell .workspace-field {
+  color: var(--mg-navy);
+}
+
+.app-shell .workspace-field input,
+.app-shell .workspace-field select,
+.app-shell .workspace-field textarea {
+  border-color: var(--mg-line);
+  border-radius: 12px;
+}
+
+.app-shell .workspace-field input:focus,
+.app-shell .workspace-field select:focus,
+.app-shell .workspace-field textarea:focus {
+  border-color: var(--mg-blue);
+  outline: 3px solid #2e8bfe33;
+}
+
+.app-shell .assistant-entry-card {
+  border-color: var(--mg-line);
+  box-shadow: none;
+}
+
+/* ---------- Đăng nhập / đăng ký ---------- */
+.auth-page {
+  color: var(--mg-navy);
+  background: var(--mg-paper);
+  background-image: none;
+}
+
+.auth-wordmark {
+  display: block;
+  width: min(62%, 240px);
+  height: auto;
+  margin: 8px auto 26px;
+}
+
+.auth-page .auth-heading h1 {
+  color: var(--mg-navy);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.auth-page .auth-heading p {
+  color: var(--mg-ink-soft);
+}
+
+.auth-page .auth-field {
+  border-color: var(--mg-line);
+  background: #fff;
+  box-shadow: none;
+}
+
+.auth-page .auth-field:focus-within {
+  border-color: var(--mg-blue);
+  box-shadow: 0 0 0 3px #2e8bfe2e;
+}
+
+.auth-page .auth-field-icon {
+  color: var(--mg-blue);
+}
+
+.auth-page .auth-submit {
+  border-radius: 16px;
+  background: var(--mg-blue);
+  box-shadow: none;
+  font-weight: 700;
+}
+
+.auth-page .auth-text-button,
+.auth-page .auth-forgot-help {
+  color: var(--mg-blue);
+}
+
+.auth-page .auth-register-button,
+.auth-page .auth-google-login button {
+  border-color: var(--mg-line);
+  color: var(--mg-navy);
+  background: #fff;
+  box-shadow: none;
+}
+
+/* ---------- Gobi & QR theo màu thương hiệu ---------- */
+.assistant-bubble {
+  background: var(--mg-blue);
+}
+
+.assistant-question {
+  background: var(--mg-blue);
+}
+
+.assistant-panel__composer button {
+  background: var(--mg-blue);
+}
+
+/* ---------- Bàn phím & chuyển động ---------- */
+.app-shell :focus-visible,
+.auth-page :focus-visible {
+  outline: 3px solid #2e8bfe80;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visit-pass__pulse {
+    animation: none;
+  }
+}

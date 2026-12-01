@@ -217,3 +217,48 @@ Remove-NetFirewallRule -DisplayName "Clinic backend 8080"
 | Google: "Backend chưa cấu hình Google client-id" | Điền `spring.security.oauth2.client.registration.google.client-id` trong `application.properties`. |
 | Google: 401 "Audience không khớp" | Web Client ID và Android Client ID phải cùng một project Google Cloud. |
 | Wi-Fi công cộng / trường học chặn kết nối giữa các máy | Dùng điểm phát Wi-Fi (hotspot) từ điện thoại hoặc router riêng. |
+
+## 8. Trợ lý AI (Gemini)
+
+Màn **Trợ lý phòng khám** trong app gọi `POST /api/assistant/chat` trên backend;
+backend dùng **Spring AI** gọi Gemini. API key chỉ nằm ở backend, không có trong APK.
+
+```text
+MediGo ──/api/assistant/chat──► Spring Boot (Spring AI) ──► Gemini API
+```
+
+### 8.1. Bật trợ lý
+
+1. Tạo API key tại <https://aistudio.google.com/apikey> (đăng nhập Google, bấm **Create API key**).
+2. Thêm vào `_backend/src/main/resources/application.properties`:
+
+   ```properties
+   spring.ai.model.chat=google-genai
+   spring.ai.google.genai.api-key=<API key vừa tạo>
+   ```
+
+3. Chạy lại backend. Mở trợ lý trong app: dòng chú thích dưới ô nhập sẽ ghi
+   "Trả lời do AI (Gemini) tạo…".
+
+Chưa bật (hoặc không có key) thì backend vẫn chạy bình thường và trợ lý dùng câu
+trả lời mẫu như trước. Đổi model, giới hạn câu hỏi/phút hay sửa system prompt
+(`AssistantChatService.java`) chỉ cần chạy lại backend, **không cần build lại APK**.
+
+### 8.2. Hoạt động thế nào
+
+- Phải đăng nhập mới hỏi được (JWT); mỗi tài khoản tối đa 10 câu/phút
+  (`app.assistant.max-requests-per-minute`).
+- Backend không lưu hội thoại: app gửi kèm 10 tin nhắn gần nhất mỗi lần hỏi.
+  Thoát màn trợ lý thì cuộc trò chuyện bị xóa.
+- System prompt giới hạn trợ lý ở hướng dẫn dùng app, quy trình khám và kiến thức
+  sức khỏe phổ thông; không chẩn đoán, không kê đơn, gặp dấu hiệu nguy hiểm thì
+  khuyên gọi 115.
+- Mặc định dùng model `gemini-3.5-flash-lite` (có gói miễn phí). Đổi bằng
+  `spring.ai.google.genai.chat.options.model`.
+
+| Hiện tượng | Cách xử lý |
+| --- | --- |
+| Chú thích ghi "Máy chủ chưa bật trợ lý AI" | Chưa thêm 2 dòng ở mục 8.1, hoặc backend chưa chạy lại. |
+| "Trợ lý đang bận, vui lòng thử lại sau." | Gemini báo lỗi: sai API key, hết hạn mức miễn phí, tên model không còn, hoặc laptop mất internet. Xem log backend dòng `Gọi Gemini thất bại`. |
+| "Bạn hỏi hơi nhanh…" | Vượt giới hạn câu hỏi/phút. |
+| "Vui lòng đăng nhập để dùng trợ lý." | Phiên đăng nhập hết hạn, đăng nhập lại. |

@@ -1003,54 +1003,6 @@ function NotificationsPage({ Icon, onNavigate, showToast, notifications = [], on
   );
 }
 
-function AssistantPage({ Icon }) {
-  const [question, setQuestion] = useState("");
-  const [lastQuestion, setLastQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
-  const suggestions = [
-    "Tôi nên chuẩn bị gì trước khi khám?",
-    "Tôi muốn đặt lịch khám",
-    "Tôi cần xem đơn thuốc",
-  ];
-
-  const ask = (value) => {
-    const text = value.trim();
-    if (!text) return;
-    setLastQuestion(text);
-    setQuestion("");
-    const normalized = text.toLocaleLowerCase("vi");
-    if (normalized.includes("đặt lịch") || normalized.includes("lịch khám")) {
-      setAnswer("Bạn có thể vào mục “Lịch khám” → “Đặt lịch khám mới”, sau đó chọn chuyên khoa, bác sĩ, ngày, giờ và nhập lý do khám.");
-    } else if (normalized.includes("đơn thuốc") || normalized.includes("thuốc")) {
-      setAnswer("Mở mục “Hồ sơ” và chọn tab “Đơn thuốc” để xem hướng dẫn trong đơn. Hãy dùng thuốc theo chỉ định của bác sĩ; nếu có thắc mắc, vui lòng liên hệ phòng khám.");
-    } else if (normalized.includes("chuẩn bị") || normalized.includes("trước khi khám")) {
-      setAnswer("Bạn nên đến sớm 15 phút, mang theo giấy tờ tùy thân, thẻ bảo hiểm (nếu có), danh sách thuốc đang dùng và các kết quả khám trước đây.");
-    } else {
-      setAnswer("Mình có thể hướng dẫn cách sử dụng ứng dụng và quy trình khám. Mình không thể chẩn đoán bệnh hoặc kê đơn. Nếu có triệu chứng đáng lo ngại, hãy liên hệ nhân viên y tế; trường hợp khẩn cấp, gọi 115.");
-    }
-  };
-
-  return (
-    <>
-      <PageHeading title="Trợ lý phòng khám" description="Hướng dẫn sử dụng ứng dụng và quy trình khám." Icon={Icon} icon="chat" />
-      <div className="assistant-safety-note"><Icon name="shield" size={21} /><p>Trợ lý chỉ cung cấp hướng dẫn chung, không chẩn đoán và không kê đơn thuốc.</p></div>
-      <div className="assistant-conversation" aria-live="polite">
-        <div className="assistant-message assistant-reply">Xin chào! Bạn cần hướng dẫn về lịch khám, hồ sơ hay quy trình tại phòng khám?</div>
-        {lastQuestion && <div className="assistant-message assistant-question">{lastQuestion}</div>}
-        {answer && <div className="assistant-message assistant-reply">{answer}</div>}
-      </div>
-      <div className="assistant-suggestions">
-        {suggestions.map((suggestion) => <button key={suggestion} onClick={() => ask(suggestion)} type="button">{suggestion}</button>)}
-      </div>
-      <form className="assistant-input-row" onSubmit={(event) => { event.preventDefault(); ask(question); }}>
-        <input aria-label="Câu hỏi" onChange={(event) => setQuestion(event.target.value)} placeholder="Nhập câu hỏi của bạn..." value={question} />
-        <button aria-label="Gửi câu hỏi" type="submit"><Icon name="chevron" size={22} /></button>
-      </form>
-      <p className="workspace-demo-caption">Trợ lý minh họa chạy trên thiết bị, không gửi câu hỏi đến AI/backend.</p>
-    </>
-  );
-}
-
 function PatientWorkspace({
   page,
   onNavigate,
@@ -1112,7 +1064,6 @@ function PatientWorkspace({
           showToast={showToast}
         />
       )}
-      {page === "assistant" && <AssistantPage Icon={Icon} />}
     </section>
   );
 }

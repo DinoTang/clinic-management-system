@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useRef, useState } from "react";
-import appIcon from "../../assets/IconApp.png";
+import wordmark from "../../assets/medigo-wordmark.png";
 import IconGG from "../../assets/icon_gg.png";
 import { hasServerUrl, isAndroidApp, isNativeApp } from "../../config/serverConfig";
 import ButtonLoginGoogle from "../../pages/login/components/ButtonLoginGoogle";
@@ -10,6 +10,7 @@ import {
   signInWithGoogleNative,
 } from "../services/nativeGoogleAuth";
 import "./AuthPage.css";
+import "../theme.css";
 
 const initialRegistration = {
   fullName: "",
@@ -338,9 +339,7 @@ function AuthPage({ onLoginSuccess }) {
           </button>
         )}
 
-        <div className="auth-brand-icon">
-          <img src={appIcon} alt="Biểu tượng phòng khám" />
-        </div>
+        <img alt="MediGo" className="auth-wordmark" src={wordmark} />
 
         <header className="auth-heading">
           <h1>{isRegistering ? "Tạo tài khoản mới" : "Chào mừng bạn!"}</h1>
