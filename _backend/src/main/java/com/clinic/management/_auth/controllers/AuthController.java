@@ -7,6 +7,9 @@ import com.clinic.management._auth.services.AuthService;
 import com.clinic.management._auth.dtos.PatientRegisterRequest;
 import com.clinic.management._auth.dtos.GoogleUserInfo;
 import com.clinic.management._auth.mappers.GoogleUserMapper;
+import com.clinic.management._auth.dtos.GoogleMobileLoginRequest;
+import com.clinic.management._auth.services.GoogleIdTokenVerifier;
+import com.clinic.management._auth.services.GoogleIdTokenVerifier.InvalidGoogleTokenException;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.user.OAuth2User;
@@ -18,25 +21,53 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.CrossOrigin;
 
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.io.IOException;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = "${app.frontend-url}")
 public class AuthController {
 	private final AuthService authService;
 	private final GoogleUserMapper googleUserMapper;
+	private final GoogleIdTokenVerifier googleIdTokenVerifier;
 
 	public AuthController(
 		AuthService authService,
-		GoogleUserMapper googleUserMapper
+		GoogleUserMapper googleUserMapper,
+		GoogleIdTokenVerifier googleIdTokenVerifier
 	){
 		this.authService=authService;
 		this.googleUserMapper = googleUserMapper;
+		this.googleIdTokenVerifier = googleIdTokenVerifier;
+	}
+
+	/**
+	 * Đăng nhập Google cho app Android (MediGo): app gửi ID Token lấy từ
+	 * Google Sign-In native, backend xác minh rồi trả JWT như luồng web.
+	 */
+	@PostMapping("/google-mobile")
+	public ResponseEntity<?> loginGoogleMobile(
+		@Valid @RequestBody GoogleMobileLoginRequest request
+	) {
+		try {
+			GoogleUserInfo googleUser = googleIdTokenVerifier.verify(request.getIdToken());
+			return ResponseEntity.ok(authService.registerGoogle(googleUser));
+		} catch (InvalidGoogleTokenException ex) {
+			return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+				.body(Map.of("message", ex.getMessage()));
+		} catch (IllegalStateException ex) {
+			return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+				.body(Map.of("message", ex.getMessage()));
+		}
+	}
+
+	/** Web Client ID để app Android khởi tạo Google Sign-In (giá trị công khai). */
+	@GetMapping("/google-mobile/config")
+	public ResponseEntity<Map<String, String>> googleMobileConfig() {
+		return ResponseEntity.ok(Map.of("webClientId", googleIdTokenVerifier.getWebClientId()));
 	}
 
 	@GetMapping("/oauth-success")

@@ -1,5 +1,6 @@
 package com.clinic.management.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -21,6 +22,9 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/api/auth/login",
                     "/api/auth/register",
+                    "/api/auth/google-mobile",
+                    "/api/auth/google-mobile/config",
+                    "/api/health",
                     "/oauth2/**",
                     "/login/**"
                 ).permitAll()
@@ -38,10 +42,28 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /**
+     * Danh sách origin được phép gọi API (phân tách bằng dấu phẩy, hỗ trợ ký tự *).
+     * Mặc định gồm frontend desktop/web (localhost:5173) và app Android MediGo
+     * (Capacitor chạy WebView ở http://localhost, https://localhost hoặc capacitor://localhost).
+     */
+    @Value("${app.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173,http://localhost,https://localhost,capacitor://localhost}")
+    private String allowedOrigins;
+
+    @Value("${app.frontend-url:http://localhost:5173}")
+    private String frontendUrl;
+
     @Bean
     public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource() {
         org.springframework.web.cors.CorsConfiguration configuration = new org.springframework.web.cors.CorsConfiguration();
-        configuration.setAllowedOrigins(java.util.List.of("http://localhost:5173"));
+        java.util.List<String> origins = new java.util.ArrayList<>(java.util.Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toList());
+        if (frontendUrl != null && !frontendUrl.isBlank() && !origins.contains(frontendUrl.trim())) {
+            origins.add(frontendUrl.trim());
+        }
+        configuration.setAllowedOriginPatterns(origins);
         configuration.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(java.util.List.of("*"));
         configuration.setAllowCredentials(true);

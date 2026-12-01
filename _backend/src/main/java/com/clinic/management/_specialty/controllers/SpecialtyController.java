@@ -9,7 +9,6 @@ import com.clinic.management._specialty.interfaces.ISpecialtyCreate;
 import com.clinic.management._specialty.interfaces.ISpecialtyUpdate;
 import com.clinic.management._specialty.interfaces.ISpecialtyQuery;
 import com.clinic.management._specialty.interfaces.ISpecialtyDelete;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,7 +26,6 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/specialties")
-@CrossOrigin(origins = "http://localhost:5173")
 public class SpecialtyController {
 
     private final ISpecialtyDelete specialtyDeleteService;

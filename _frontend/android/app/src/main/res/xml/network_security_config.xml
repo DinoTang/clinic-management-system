@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MediGo gọi backend chạy trên laptop trong mạng Wi-Fi nội bộ qua HTTP
+  (ví dụ http://192.168.1.10:8080). Android 9+ chặn HTTP mặc định, nên cần
+  cho phép cleartext. Đây là bản demo / dùng nội bộ; bản phát hành thật nên
+  dùng server có HTTPS và bỏ dòng cleartextTrafficPermitted.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
