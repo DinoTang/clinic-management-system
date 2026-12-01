@@ -154,19 +154,23 @@
 }
 
 .visit-pass::before {
-  /* chữ "o+" của logo làm hình chìm */
+  /* ảnh nền: chữ thập + lịch ở bên phải; lớp navy mờ dần giữ chữ trắng bên trái luôn dễ đọc */
   position: absolute;
-  top: -46px;
-  right: -46px;
-  width: 168px;
-  height: 168px;
-  border-radius: 50%;
+  inset: 0;
   background:
-    linear-gradient(#ffffff14, #ffffff14) center / 22px 92px no-repeat,
-    linear-gradient(#ffffff14, #ffffff14) center / 92px 22px no-repeat,
-    #2e8bfe2e;
+    linear-gradient(90deg, #133a6ff2 0%, #133a6fcc 38%, #133a6f33 68%, #133a6f00 85%),
+    url("../assets/visit-pass-bg.webp") right center / cover no-repeat;
   content: "";
   pointer-events: none;
+}
+
+.visit-pass.is-queued::before {
+  display: none;
+}
+
+/* chừa nửa phải cho hình chữ thập + lịch */
+.visit-pass.is-empty .visit-pass__note {
+  max-width: 66%;
 }
 
 .visit-pass__main {
