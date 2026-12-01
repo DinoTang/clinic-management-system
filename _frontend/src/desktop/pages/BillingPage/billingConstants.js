@@ -1,6 +1,6 @@
 /**
  * HẰNG SỐ & CẤU HÌNH DÙNG CHO TRANG QUẢN LÝ HÓA ĐƠN & VIỆN PHÍ (BILLING PAGE)
- * Chỉ hỗ trợ: Tiền mặt (CASH) và VNPAY (Sandbox)
+ * Chỉ hỗ trợ: Tiền mặt (CASH) và VNPAY
  */
 
 export const INVOICE_API = "/api/invoices";
@@ -15,9 +15,9 @@ export const CLINIC_CONFIG = {
   clinicAddress: "123 Nguyễn Văn Cừ, Quận 5, TP. Hồ Chí Minh",
   hotline: "1900 6868",
 
-  // 2. Cấu hình Cổng thanh toán VNPAY Sandbox
+  // 2. Cấu hình Cổng thanh toán VNPAY
   vnpayTmnCode: "5VKZAAJR",
   vnpayHashSecret: "DDPPIYDOMWEKRTZNOSUCPWQNDSCILITC",
   vnpayUrl: "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
-  vnpayReturnUrl: "http://localhost:5173/desktop/billing",
+  vnpayReturnUrl: "http://localhost:5173/staff/billing",
 };

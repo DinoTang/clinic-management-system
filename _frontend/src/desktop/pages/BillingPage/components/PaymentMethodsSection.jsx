@@ -12,6 +12,8 @@ export default function PaymentMethodsSection({
   isCashInsufficient,
   changeAmount,
   vnpayPaymentUrl,
+  vnpayQrUrl,
+  refreshVnpayUrls,
   loadingVnpayUrl,
   openVnpaySandbox,
   isSubmitting,
@@ -19,6 +21,8 @@ export default function PaymentMethodsSection({
   onOpenReceipt,
 }) {
   if (!selectedInvoice) return null;
+
+  const qrValue = vnpayQrUrl || vnpayPaymentUrl;
 
   if (isInvoicePaid(selectedInvoice.paymentStatus)) {
     const isVnpay = isVnpayMethod(selectedInvoice.paymentMethod);
@@ -42,7 +46,7 @@ export default function PaymentMethodsSection({
           <div style={{ fontSize: "13px", color: "#047857" }}>
             Phương thức:{" "}
             <b>
-              {isVnpay ? "VNPAY Sandbox" : "Tiền mặt"}
+              {isVnpay ? "VNPAY" : "Tiền mặt"}
             </b>{" "}
             • Thời gian:{" "}
             {selectedInvoice.paidAt
@@ -65,7 +69,7 @@ export default function PaymentMethodsSection({
   return (
     <>
       <div className="payment-methods-title">
-        <span>Phương Thức Thanh Toán (Chỉ hỗ trợ Tiền mặt & VNPAY Sandbox):</span>
+        <span>Phương Thức Thanh Toán (Tiền mặt & VNPAY):</span>
       </div>
 
       <div className="payment-methods-grid">
@@ -139,10 +143,10 @@ export default function PaymentMethodsSection({
             className="method-name"
             style={{ color: "#005baa", fontSize: "13px" }}
           >
-            VNPAY (Sandbox)
+            VNPAY
           </span>
           <span style={{ fontSize: "11px", color: "#0284c7" }}>
-            Quét mã QR / Cổng test VNPAY
+            Quét mã QR / Cổng thanh toán VNPAY
           </span>
         </div>
       </div>
@@ -267,9 +271,9 @@ export default function PaymentMethodsSection({
                 >
                   Đang tạo mã QR...
                 </div>
-              ) : vnpayPaymentUrl ? (
+              ) : qrValue ? (
                 <QRCodeCanvas
-                  value={vnpayPaymentUrl}
+                  value={qrValue}
                   size={150}
                   level="M"
                   includeMargin
@@ -290,7 +294,7 @@ export default function PaymentMethodsSection({
                 </div>
               )}
               <span className="vnpay-qr-label" style={{ background: "#005baa", color: "#ffffff", padding: "2px 6px", borderRadius: "4px", fontSize: "10px", fontWeight: "700" }}>
-                VNPAY SANDBOX QR
+                VNPAY QR
               </span>
             </div>
 
@@ -304,21 +308,8 @@ export default function PaymentMethodsSection({
                 }}
               >
                 <div className="vnpay-header-logo">
-                  VN<span>PAY</span> <span>SANDBOX</span>
+                  VN<span>PAY</span>
                 </div>
-                <span
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    color: "#0284c7",
-                    background: "#e0f2fe",
-                    border: "1px solid #bae6fd",
-                    padding: "3px 8px",
-                    borderRadius: "12px",
-                  }}
-                >
-                  Môi Trường Thử Nghiệm
-                </span>
               </div>
 
               <div>
@@ -354,8 +345,8 @@ export default function PaymentMethodsSection({
                 </span>
               </div>
 
-              {/* Nút mở cổng thanh toán VNPAY Sandbox trực tiếp */}
-              <div style={{ marginTop: "6px" }}>
+              {/* Nút mở cổng thanh toán VNPAY Sandbox trực tiếp & làm mới QR */}
+              <div style={{ marginTop: "6px", display: "flex", flexWrap: "wrap", gap: "8px" }}>
                 <button
                   type="button"
                   onClick={openVnpaySandbox}
@@ -389,11 +380,28 @@ export default function PaymentMethodsSection({
                     <polyline points="15 3 21 3 21 9" />
                     <line x1="10" y1="14" x2="21" y2="3" />
                   </svg>
-                  Mở Cổng VNPAY Sandbox (Tab Mới)
+                  Mở Cổng VNPAY (Tab Mới)
+                </button>
+                <button
+                  type="button"
+                  onClick={refreshVnpayUrls}
+                  disabled={loadingVnpayUrl}
+                  style={{
+                    background: "#ffffff",
+                    color: "#005baa",
+                    border: "1px solid #93c5fd",
+                    borderRadius: "6px",
+                    padding: "8px 12px",
+                    fontSize: "12.5px",
+                    fontWeight: "600",
+                    cursor: "pointer",
+                  }}
+                >
+                  {loadingVnpayUrl ? "Đang tạo..." : "Làm mới mã QR"}
                 </button>
               </div>
 
-              {/* Hộp thông tin thẻ test NCB trên Sandbox */}
+              {/* Hộp thông tin thẻ hỗ trợ VNPAY */}
               <div
                 style={{
                   background: "#f8fafc",
@@ -407,7 +415,7 @@ export default function PaymentMethodsSection({
                 }}
               >
                 <div style={{ fontWeight: "700", marginBottom: "2px" }}>
-                  Thẻ Test VNPAY Sandbox (Ngân hàng {VNPAY_TEST_CARD.bankCode}):
+                  Thẻ thanh toán VNPAY (Ngân hàng {VNPAY_TEST_CARD.bankCode}):
                 </div>
                 <div>
                   • Số thẻ: <b>{VNPAY_TEST_CARD.cardNumber}</b> | Tên:{" "}
@@ -418,33 +426,36 @@ export default function PaymentMethodsSection({
                   <b>{VNPAY_TEST_CARD.otp}</b>
                 </div>
               </div>
+
+              <div
+                style={{
+                  marginTop: "6px",
+                  fontSize: "12px",
+                  color: "#0369a1",
+                  fontWeight: "600",
+                }}
+              >
+                Sau khi thanh toán thành công trên cổng VNPAY, hệ thống
+                sẽ tự động quay về trang Thu ngân và chốt trạng thái hóa đơn.
+              </div>
             </div>
           </div>
         )}
       </div>
 
-      {/* NÚT HOÀN TẤT THANH TOÁN */}
-      <button
-        type="button"
-        className="btn-pay-submit"
-        onClick={onPayment}
-        disabled={
-          isSubmitting ||
-          (paymentMethod === "CASH" && isCashInsufficient)
-        }
-      >
-        {isSubmitting ? (
-          "Đang xử lý giao dịch..."
-        ) : (
-          <>
-            Xác Nhận Đã Thu {formatVnd(totalAmount)} (
-            {paymentMethod === "VNPAY"
-              ? "VNPAY Sandbox"
-              : "Tiền mặt"}
-            )
-          </>
-        )}
-      </button>
+      {/* NÚT HOÀN TẤT THANH TOÁN (chỉ dùng cho Tiền mặt tại quầy) */}
+      {paymentMethod === "CASH" && (
+        <button
+          type="button"
+          className="btn-pay-submit"
+          onClick={onPayment}
+          disabled={isSubmitting || isCashInsufficient}
+        >
+          {isSubmitting
+            ? "Đang xử lý giao dịch..."
+            : `Xác Nhận Đã Thu ${formatVnd(totalAmount)} (Tiền mặt)`}
+        </button>
+      )}
     </>
   );
 }

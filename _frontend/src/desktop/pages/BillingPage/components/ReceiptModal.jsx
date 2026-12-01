@@ -127,7 +127,7 @@ export default function ReceiptModal({
               <span>Phương thức thanh toán:</span>
               <b>
                 {isVnpayMethod(receiptInvoice.paymentMethod)
-                  ? "VNPAY Sandbox"
+                  ? "VNPAY"
                   : "Tiền mặt"}
               </b>
             </div>

@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { useAuth } from "../../../context/AuthContext.jsx";
 import {
@@ -57,9 +57,15 @@ export function useBilling() {
   const [amountGiven, setAmountGiven] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // State URL thanh toán VNPAY Sandbox
+  // State URL thanh toán VNPAY
   const [vnpayPaymentUrl, setVnpayPaymentUrl] = useState("");
+  const [vnpayQrUrl, setVnpayQrUrl] = useState("");
+  const [vnpayRefreshNonce, setVnpayRefreshNonce] = useState(0);
   const [loadingVnpayUrl, setLoadingVnpayUrl] = useState(false);
+
+  const refreshVnpayUrls = () => {
+    setVnpayRefreshNonce((n) => n + 1);
+  };
 
   // Cấu hình phòng khám
   const [clinicConfig] = useState(CLINIC_CONFIG);
@@ -70,6 +76,7 @@ export function useBilling() {
 
   // State modal in biên lai
   const [receiptInvoice, setReceiptInvoice] = useState(null);
+  const handledVnpayReturnRef = useRef(false);
 
   const selectedInvoiceId = selectedInvoice?.id;
 
@@ -172,27 +179,47 @@ export function useBilling() {
     }
   };
 
-  // 3. Tự động sinh URL thanh toán VNPAY Sandbox khi chọn hóa đơn
+  // 3. Tự động sinh URL thanh toán VNPAY Sandbox khi chọn hóa đơn (tách link tab PC và QR cho điện thoại)
   useEffect(() => {
     let isCancelled = false;
     if (!selectedInvoice || isInvoicePaid(selectedInvoice.paymentStatus)) {
       queueMicrotask(() => {
-        if (!isCancelled) setVnpayPaymentUrl("");
+        if (!isCancelled) {
+          setVnpayPaymentUrl("");
+          setVnpayQrUrl("");
+        }
       });
       return;
     }
 
+    const returnUrl = `${window.location.origin}/staff/billing`;
+    const params = new URLSearchParams({
+      invoiceId: selectedInvoice.id,
+      returnUrl,
+    });
+
+    queueMicrotask(() => {
+      if (!isCancelled) setLoadingVnpayUrl(true);
+    });
+
     axios
-      .get(`/api/billing/vnpay/create-url?invoiceId=${selectedInvoice.id}`)
+      .get(`/api/billing/vnpay/create-url?${params.toString()}`)
       .then((res) => {
-        if (!isCancelled && res.data?.paymentUrl) {
+        if (isCancelled) return;
+        if (res.data?.paymentUrl) {
           setVnpayPaymentUrl(res.data.paymentUrl);
+        }
+        if (res.data?.qrPaymentUrl) {
+          setVnpayQrUrl(res.data.qrPaymentUrl);
         }
       })
       .catch(() => {
         // Fallback sinh tại client qua Web Crypto
-        generateVNPaySandboxUrl(selectedInvoice).then((url) => {
-          if (!isCancelled) setVnpayPaymentUrl(url);
+        generateVNPaySandboxUrl(selectedInvoice, returnUrl).then((url) => {
+          if (!isCancelled) {
+            setVnpayPaymentUrl(url);
+            setVnpayQrUrl(url);
+          }
         });
       })
       .finally(() => {
@@ -202,52 +229,130 @@ export function useBilling() {
     return () => {
       isCancelled = true;
     };
-  }, [selectedInvoice]);
+  }, [selectedInvoice, vnpayRefreshNonce]);
 
-  // 4. Mở cổng thanh toán VNPAY Sandbox trong tab mới
+  // 3b. Tự động kiểm tra trạng thái hóa đơn mỗi 2.5s khi đang mở QR VNPAY để tự chốt khi điện thoại thanh toán xong
+  useEffect(() => {
+    if (
+      !selectedInvoice?.id ||
+      paymentMethod !== "VNPAY" ||
+      isInvoicePaid(selectedInvoice.paymentStatus)
+    ) {
+      return;
+    }
+
+    let stopped = false;
+    const invoiceId = selectedInvoice.id;
+
+    const timer = setInterval(async () => {
+      if (stopped) return;
+      try {
+        const res = await axios.get(`${INVOICE_API}/${invoiceId}`);
+        const fresh = res.data;
+        if (!stopped && fresh && isInvoicePaid(fresh.paymentStatus)) {
+          stopped = true;
+          clearInterval(timer);
+          setSelectedInvoice((prev) =>
+            prev && prev.id === fresh.id ? { ...prev, ...fresh } : fresh,
+          );
+          await fetchInvoices();
+          setReceiptInvoice({
+            ...selectedInvoice,
+            ...fresh,
+            patientMeta,
+          });
+          Swal.fire({
+            icon: "success",
+            title: "VNPAY: Thanh toán thành công!",
+            text: `Hóa đơn ${fresh.id} đã được xác nhận thanh toán tự động.`,
+            timer: 2400,
+            showConfirmButton: false,
+          });
+        }
+      } catch {
+        // ignore transient polling error
+      }
+    }, 2500);
+
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [selectedInvoice, paymentMethod, fetchInvoices, patientMeta]);
+
+  // 4. Mở cổng thanh toán VNPAY trong tab mới
   const openVnpaySandbox = () => {
     if (!vnpayPaymentUrl) {
       Swal.fire({
         icon: "warning",
         title: "Chưa sẵn sàng",
-        text: "Đang khởi tạo đường dẫn VNPAY Sandbox, vui lòng thử lại sau 1 giây.",
+        text: "Đang khởi tạo đường dẫn VNPAY, vui lòng thử lại sau 1 giây.",
       });
       return;
     }
     window.open(vnpayPaymentUrl, "_blank", "noopener,noreferrer");
   };
 
-  // 5. Kiểm tra kết quả trả về từ VNPAY Sandbox (nếu có redirect về URL)
+  // 5. Xác minh và chốt thanh toán khi VNPAY redirect về /staff/billing
   useEffect(() => {
     const search = window.location.search;
-    if (!search) return;
+    if (!search || handledVnpayReturnRef.current) return;
 
     const params = new URLSearchParams(search);
     const responseCode = params.get("vnp_ResponseCode");
-    const txnRef = params.get("vnp_TxnRef");
+    if (!responseCode) return;
 
-    if (responseCode) {
-      const invoiceId = txnRef && txnRef.includes("_") ? txnRef.split("_")[0] : txnRef;
-      if (responseCode === "00") {
+    handledVnpayReturnRef.current = true;
+    const txnRef = params.get("vnp_TxnRef");
+    const fallbackInvoiceId =
+      txnRef && txnRef.includes("_") ? txnRef.split("_")[0] : txnRef;
+
+    // Dọn dẹp query param trên thanh URL ngay để tránh xử lý lặp khi F5
+    window.history.replaceState({}, document.title, window.location.pathname);
+
+    axios
+      .get(`/api/billing/vnpay/return${search}`)
+      .then(async (res) => {
+        const result = res.data || {};
+        const invoiceId = result.invoiceId || fallbackInvoiceId || "";
+        if (result.success) {
+          Swal.fire({
+            icon: "success",
+            title: "VNPAY: Thanh toán thành công!",
+            text: `Hóa đơn ${invoiceId} đã được xác minh và cập nhật ĐÃ THANH TOÁN.`,
+            timer: 2600,
+          });
+          await fetchInvoices();
+          if (invoiceId) {
+            try {
+              const invRes = await axios.get(`${INVOICE_API}/${invoiceId}`);
+              setSelectedInvoice(invRes.data);
+              if (isInvoicePaid(invRes.data?.paymentStatus)) {
+                setReceiptInvoice(invRes.data);
+              }
+            } catch {
+              // ignore
+            }
+          }
+        } else {
+          Swal.fire({
+            icon: "info",
+            title: "VNPAY: Chưa hoàn tất",
+            text:
+              result.message || `Mã phản hồi từ VNPAY: ${responseCode}`,
+          });
+        }
+      })
+      .catch((err) => {
         Swal.fire({
-          icon: "success",
-          title: "VNPAY Sandbox: Thanh toán thành công!",
-          text: `Giao dịch VNPAY cho hóa đơn ${invoiceId || ""} đã được thực hiện thành công.`,
-          timer: 3000,
+          icon: "error",
+          title: "Xác minh VNPAY thất bại",
+          text:
+            err.response?.data?.message ||
+            err.message ||
+            "Không thể xác minh giao dịch VNPAY.",
         });
-        queueMicrotask(() => {
-          fetchInvoices();
-        });
-      } else {
-        Swal.fire({
-          icon: "info",
-          title: "VNPAY Sandbox: Chưa hoàn tất",
-          text: `Mã phản hồi từ VNPAY: ${responseCode}`,
-        });
-      }
-      // Dọn dẹp query param trên thanh URL để tránh alert lại khi F5
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
+      });
   }, [fetchInvoices]);
 
   // 6. Lập hóa đơn nhanh cho bệnh án vừa khám
@@ -342,7 +447,7 @@ export function useBilling() {
           <p><b>Tổng tiền:</b> <span style="color: #0f766e; font-size: 16px; font-weight: 700;">${formatVnd(totalAmount)}</span></p>
           <p><b>Phương thức:</b> ${
             paymentMethod === "VNPAY"
-              ? "VNPAY Sandbox (Cổng thanh toán điện tử)"
+              ? "VNPAY (Cổng thanh toán điện tử)"
               : "Tiền mặt"
           }</p>
         </div>
@@ -374,7 +479,7 @@ export function useBilling() {
         icon: "success",
         title: "Thanh toán thành công!",
         text: `Hóa đơn ${updatedInvoice.id} đã hoàn tất thanh toán (${
-          paymentMethod === "VNPAY" ? "VNPAY Sandbox" : "Tiền mặt"
+          paymentMethod === "VNPAY" ? "VNPAY" : "Tiền mặt"
         }).`,
         timer: 1600,
         showConfirmButton: false,
@@ -469,9 +574,11 @@ export function useBilling() {
     changeAmount,
     isCashInsufficient,
     handlePayment,
-    // Cấu hình & VNPAY Sandbox
+    // Cấu hình & VNPAY
     clinicConfig,
     vnpayPaymentUrl,
+    vnpayQrUrl,
+    refreshVnpayUrls,
     loadingVnpayUrl,
     openVnpaySandbox,
     vnpayTestCard: VNPAY_TEST_CARD,

@@ -80,7 +80,9 @@ export async function generateVNPaySandboxUrl(
   if (!invoice || !invoice.id) return "";
 
   const amount = Math.round(Number(invoice.total || 0) * 100);
-  const createDate = formatVNPayDate();
+  const now = new Date();
+  const createDate = formatVNPayDate(now);
+  const expireDate = formatVNPayDate(new Date(now.getTime() + 15 * 60 * 1000));
   const txnRef = `${invoice.id}_${Date.now()}`;
 
   const vnpParams = {
@@ -96,6 +98,7 @@ export async function generateVNPaySandboxUrl(
     vnp_ReturnUrl: returnUrl,
     vnp_IpAddr: "127.0.0.1",
     vnp_CreateDate: createDate,
+    vnp_ExpireDate: expireDate,
   };
 
   const sorted = sortObject(vnpParams);

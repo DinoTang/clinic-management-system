@@ -44,9 +44,11 @@ function BillingPage() {
     changeAmount,
     isCashInsufficient,
     handlePayment,
-    // Cấu hình & VNPAY Sandbox
+    // Cấu hình & VNPAY
     clinicConfig,
     vnpayPaymentUrl,
+    vnpayQrUrl,
+    refreshVnpayUrls,
     loadingVnpayUrl,
     openVnpaySandbox,
     // Modal in biên lai
@@ -149,6 +151,8 @@ function BillingPage() {
               isCashInsufficient={isCashInsufficient}
               changeAmount={changeAmount}
               vnpayPaymentUrl={vnpayPaymentUrl}
+              vnpayQrUrl={vnpayQrUrl}
+              refreshVnpayUrls={refreshVnpayUrls}
               loadingVnpayUrl={loadingVnpayUrl}
               openVnpaySandbox={openVnpaySandbox}
               isSubmitting={isSubmitting}
