@@ -19,6 +19,11 @@ export default function CheckoutPatientBanner({ selectedInvoice, patientMeta }) 
             <b>Chẩn đoán:</b> {patientMeta.diagnosis}
           </div>
         )}
+        {patientMeta?.followUp?.summary && (
+          <div style={{ fontSize: "12px", marginTop: "3px", opacity: 0.95 }}>
+            <b>Hẹn tái khám:</b> {patientMeta.followUp.summary}
+          </div>
+        )}
       </div>
       <div className="checkout-invoice-tag">
         Hóa đơn: <b>{selectedInvoice.id}</b>

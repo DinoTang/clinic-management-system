@@ -11,6 +11,7 @@ import {
   RECEPTION_API,
 } from "./billingConstants.js";
 import { formatVnd, isInvoicePaid } from "./billingUtils.js";
+import { parseFollowUpFromNotes } from "../../../utils/followUp.js";
 import {
   generateVNPaySandboxUrl,
   VNPAY_TEST_CARD,
@@ -118,6 +119,57 @@ export function useBilling() {
     };
   }, [fetchInvoices]);
 
+  const loadPatientMetaForInvoice = useCallback(async (fullInvoice) => {
+    if (!fullInvoice?.medicalRecordId) {
+      setPatientMeta(null);
+      return null;
+    }
+    try {
+      const recRes = await axios.get(
+        `${MEDICAL_RECORD_API}/${fullInvoice.medicalRecordId}`,
+      );
+      const medRecord = recRes.data;
+      if (!medRecord?.receptionId) {
+        setPatientMeta(null);
+        return null;
+      }
+      const repRes = await axios.get(
+        `${RECEPTION_API}/${medRecord.receptionId}`,
+      );
+      const reception = repRes.data;
+      let patientData = null;
+      if (reception?.patientId) {
+        try {
+          const patRes = await axios.get(
+            `${PATIENT_API}/${reception.patientId}`,
+          );
+          patientData = patRes.data;
+        } catch {
+          // ignore
+        }
+      }
+      const { followUp } = parseFollowUpFromNotes(medRecord.notes);
+      const meta = {
+        patientName:
+          reception.patientName ||
+          patientData?.fullName ||
+          reception.patientId,
+        patientPhone:
+          reception.patientPhone || patientData?.phoneNumber || "—",
+        gender: reception.patientGender || patientData?.gender || "—",
+        doctorId: reception.doctorId,
+        roomId: reception.roomId,
+        diagnosis: medRecord.diagnosis,
+        followUp,
+      };
+      setPatientMeta(meta);
+      return meta;
+    } catch {
+      setPatientMeta(null);
+      return null;
+    }
+  }, []);
+
   // 2. Chọn một hóa đơn và tải đầy đủ chi tiết (details)
   const handleSelectInvoice = async (invoice) => {
     setLoadingDetails(true);
@@ -129,43 +181,7 @@ export function useBilling() {
       setAmountGiven(String(fullInvoice.total || ""));
 
       // Tải bổ sung thông tin Bệnh án & Bệnh nhân để hiển thị
-      if (fullInvoice.medicalRecordId) {
-        axios
-          .get(`${MEDICAL_RECORD_API}/${fullInvoice.medicalRecordId}`)
-          .then(async (recRes) => {
-            const medRecord = recRes.data;
-            if (medRecord?.receptionId) {
-              const repRes = await axios.get(
-                `${RECEPTION_API}/${medRecord.receptionId}`,
-              );
-              const reception = repRes.data;
-              let patientData = null;
-              if (reception?.patientId) {
-                try {
-                  const patRes = await axios.get(
-                    `${PATIENT_API}/${reception.patientId}`,
-                  );
-                  patientData = patRes.data;
-                } catch {
-                  // ignore
-                }
-              }
-              setPatientMeta({
-                patientName:
-                  reception.patientName ||
-                  patientData?.fullName ||
-                  reception.patientId,
-                patientPhone:
-                  reception.patientPhone || patientData?.phoneNumber || "—",
-                gender: reception.patientGender || patientData?.gender || "—",
-                doctorId: reception.doctorId,
-                roomId: reception.roomId,
-                diagnosis: medRecord.diagnosis,
-              });
-            }
-          })
-          .catch(() => setPatientMeta(null));
-      }
+      loadPatientMetaForInvoice(fullInvoice);
     } catch (err) {
       Swal.fire({
         icon: "error",
@@ -327,8 +343,9 @@ export function useBilling() {
             try {
               const invRes = await axios.get(`${INVOICE_API}/${invoiceId}`);
               setSelectedInvoice(invRes.data);
+              const meta = await loadPatientMetaForInvoice(invRes.data);
               if (isInvoicePaid(invRes.data?.paymentStatus)) {
-                setReceiptInvoice(invRes.data);
+                setReceiptInvoice({ ...invRes.data, patientMeta: meta });
               }
             } catch {
               // ignore
@@ -353,7 +370,7 @@ export function useBilling() {
             "Không thể xác minh giao dịch VNPAY.",
         });
       });
-  }, [fetchInvoices]);
+  }, [fetchInvoices, loadPatientMetaForInvoice]);
 
   // 6. Lập hóa đơn nhanh cho bệnh án vừa khám
   const handleQuickCreate = async (e) => {

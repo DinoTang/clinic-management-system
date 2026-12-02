@@ -9,6 +9,7 @@ import {
   getProfile,
   updateProfile,
 } from "../services/patientApi";
+import { parseFollowUpFromNotes } from "../../utils/followUp.js";
 import "../PatientWorkspace.css";
 
 const specialties = [
@@ -758,50 +759,81 @@ function RecordsPage({ Icon, onNavigate, initialTab = "visits", patientId }) {
         ))}
       </div>
       <div className="workspace-list">
-        {tab === "visits" && records.map((visit) => (
-          <article className="workspace-card record-card" key={visit.id}>
-            <button className="record-card-toggle" onClick={() => setExpandedId(expandedId === visit.id ? null : visit.id)} type="button">
-              <span className="record-card-icon"><Icon name="heart" size={21} /></span>
-              <span className="record-card-title"><strong>{visit.specialtyName || "Chuyên khoa khám"}</strong><small>{formatDate(visit.date)} · {visit.doctorName || "BS. Chưa cập nhật"}</small></span>
-              <Icon name="chevron" size={19} />
-            </button>
-            {expandedId === visit.id && (
-              <div className="record-expanded">
-                <p><strong>Triệu chứng</strong>{visit.symptoms}</p>
-                <p><strong>Chẩn đoán</strong>{visit.diagnosis}</p>
-                <p><strong>Lời dặn</strong>{visit.notes}</p>
-                <button className="workspace-inline-link" onClick={() => setTab("prescriptions")} type="button">Xem đơn thuốc liên quan</button>
-              </div>
-            )}
-          </article>
-        ))}
-        {tab === "prescriptions" && prescriptions.map((record) => (
-          <article className="workspace-card record-card" key={record.prescription.id}>
-            <button className="record-card-toggle" onClick={() => setExpandedId(expandedId === record.prescription.id ? null : record.prescription.id)} type="button">
-              <span className="record-card-icon purple"><Icon name="pill" size={21} /></span>
-              <span className="record-card-title"><strong>Đơn thuốc · {record.prescription.id}</strong><small>{formatDate(record.prescription.date)} · {record.doctorName || "BS. Chưa cập nhật"}</small></span>
-              <Icon name="chevron" size={19} />
-            </button>
-            {expandedId === record.prescription.id && (
-              <div className="record-expanded">
-                {record.prescription.medicines.map((medicine) => (
-                  <div className="medicine-row" key={medicine.medicineId}>
-                    <strong>{medicine.medicineName}</strong>
-                    <span>{medicine.dosage || "Theo chỉ định của bác sĩ"}</span>
-                    <small>
-                      {medicine.quantity} {medicine.unit || "đơn vị"}
-                      {medicine.unitPrice ? ` · ${new Intl.NumberFormat("vi-VN").format(medicine.unitPrice)}đ` : ""}
-                    </small>
-                  </div>
-                ))}
-                {record.prescription.advice && (
-                  <p className="workspace-note">{record.prescription.advice}</p>
-                )}
-                <p className="workspace-note">Dùng thuốc đúng theo hướng dẫn của bác sĩ. Không tự ý thay đổi liều dùng.</p>
-              </div>
-            )}
-          </article>
-        ))}
+        {tab === "visits" && records.map((visit) => {
+          const { cleanNotes, followUp } = parseFollowUpFromNotes(visit.notes);
+          return (
+            <article className="workspace-card record-card" key={visit.id}>
+              <button className="record-card-toggle" onClick={() => setExpandedId(expandedId === visit.id ? null : visit.id)} type="button">
+                <span className="record-card-icon"><Icon name="heart" size={21} /></span>
+                <span className="record-card-title"><strong>{visit.specialtyName || "Chuyên khoa khám"}</strong><small>{formatDate(visit.date)} · {visit.doctorName || "BS. Chưa cập nhật"}</small></span>
+                <Icon name="chevron" size={19} />
+              </button>
+              {expandedId === visit.id && (
+                <div className="record-expanded">
+                  <p><strong>Triệu chứng</strong>{visit.symptoms}</p>
+                  <p><strong>Chẩn đoán</strong>{visit.diagnosis}</p>
+                  <p><strong>Lời dặn</strong>{cleanNotes || "—"}</p>
+                  {followUp?.summary && (
+                    <div className="record-followup-banner">
+                      <div>
+                        <strong>Hẹn tái khám</strong>
+                        <span>{followUp.summary}</span>
+                      </div>
+                      <button
+                        className="workspace-inline-link"
+                        onClick={() => onNavigate("booking")}
+                        type="button"
+                      >
+                        Đặt lịch tái khám
+                      </button>
+                    </div>
+                  )}
+                  <button className="workspace-inline-link" onClick={() => setTab("prescriptions")} type="button">Xem đơn thuốc liên quan</button>
+                </div>
+              )}
+            </article>
+          );
+        })}
+        {tab === "prescriptions" && prescriptions.map((record) => {
+          const { cleanNotes: cleanAdvice, followUp } = parseFollowUpFromNotes(
+            record.prescription.advice,
+          );
+          return (
+            <article className="workspace-card record-card" key={record.prescription.id}>
+              <button className="record-card-toggle" onClick={() => setExpandedId(expandedId === record.prescription.id ? null : record.prescription.id)} type="button">
+                <span className="record-card-icon purple"><Icon name="pill" size={21} /></span>
+                <span className="record-card-title"><strong>Đơn thuốc · {record.prescription.id}</strong><small>{formatDate(record.prescription.date)} · {record.doctorName || "BS. Chưa cập nhật"}</small></span>
+                <Icon name="chevron" size={19} />
+              </button>
+              {expandedId === record.prescription.id && (
+                <div className="record-expanded">
+                  {record.prescription.medicines.map((medicine) => (
+                    <div className="medicine-row" key={medicine.medicineId}>
+                      <strong>{medicine.medicineName}</strong>
+                      <span>{medicine.dosage || "Theo chỉ định của bác sĩ"}</span>
+                      <small>
+                        {medicine.quantity} {medicine.unit || "đơn vị"}
+                        {medicine.unitPrice ? ` · ${new Intl.NumberFormat("vi-VN").format(medicine.unitPrice)}đ` : ""}
+                      </small>
+                    </div>
+                  ))}
+                  {cleanAdvice && (
+                    <p className="workspace-note">{cleanAdvice}</p>
+                  )}
+                  {followUp?.summary && (
+                    <div className="record-followup-banner">
+                      <div>
+                        <strong>Hẹn tái khám</strong>
+                        <span>{followUp.summary}</span>
+                      </div>
+                    </div>
+                  )}
+                  <p className="workspace-note">Dùng thuốc đúng theo hướng dẫn của bác sĩ. Không tự ý thay đổi liều dùng.</p>
+                </div>
+              )}
+            </article>
+          );
+        })}
         {tab === "invoices" && invoices.map((record) => {
           const invoice = record.invoice;
           const paid =

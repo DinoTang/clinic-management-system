@@ -1,4 +1,7 @@
-import React from "react";
+import {
+  buildFollowUpSummary,
+  stripFollowUpTag,
+} from "../../../../utils/followUp.js";
 
 export default function ExaminationPrintModal({
   showPrint,
@@ -10,6 +13,7 @@ export default function ExaminationPrintModal({
   medicalRecordId,
   vitals,
   exam,
+  followUp,
   medLines,
   medicines,
   svcLines,
@@ -18,6 +22,9 @@ export default function ExaminationPrintModal({
   onClose,
 }) {
   if (!showPrint || !selected) return null;
+
+  const cleanNotes = stripFollowUpTag(exam.notes);
+  const followUpSummary = buildFollowUpSummary(followUp);
 
   return (
     <div
@@ -196,10 +203,18 @@ export default function ExaminationPrintModal({
         <div className="exam-print-section">
           <h4>Tiên lượng & ghi chú điều trị</h4>
           <p>
-            {[exam.prognosis, exam.notes].filter(Boolean).join("\n") ||
-              "—"}
+            {[exam.prognosis, cleanNotes].filter(Boolean).join("\n") || "—"}
           </p>
         </div>
+
+        {followUpSummary && (
+          <div className="exam-print-section exam-print-followup">
+            <h4>Lịch hẹn tái khám</h4>
+            <p>
+              <b>Ngày dự kiến:</b> {followUpSummary}
+            </p>
+          </div>
+        )}
 
         <div className="exam-print-sign">
           <div>

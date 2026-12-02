@@ -4,6 +4,11 @@ import { useAuth } from "../../../context/AuthContext.jsx";
 import { getCollectionData } from "../../../utils/apiResponse.js";
 import { getLocalDateString } from "../../../utils/date.js";
 import {
+  EMPTY_FOLLOW_UP,
+  addWeeksToDate,
+  mergeNotesWithFollowUp,
+} from "../../../utils/followUp.js";
+import {
   ICD10_CATALOG,
   ICD10_MEDICINE_PRESETS,
 } from "../../constants/medicalConstants.js";
@@ -88,6 +93,7 @@ export function useDoctorExamination() {
   const [clinicalDiagnosisNote, setClinicalDiagnosisNote] = useState("");
   const [isManualDiagnosis, setIsManualDiagnosis] = useState(false);
   const [showAllSpecialtyIcd, setShowAllSpecialtyIcd] = useState(false);
+  const [followUp, setFollowUp] = useState(EMPTY_FOLLOW_UP);
 
   /* ---------- Đơn thuốc / chỉ định ---------- */
   const [medLines, setMedLines] = useState([
@@ -312,6 +318,7 @@ export function useDoctorExamination() {
           secondaryIcds,
           clinicalDiagnosisNote,
           isManualDiagnosis,
+          followUp,
           savedAt: new Date().toISOString(),
         }),
       );
@@ -324,16 +331,25 @@ export function useDoctorExamination() {
   };
 
   const selectReception = (item) => {
+    const receptionVitals = {
+      pulse: item.pulse != null ? String(item.pulse) : "",
+      temperature: item.temperature != null ? String(item.temperature) : "",
+      bloodPressure: item.bloodPressure || "",
+      weight: item.weight != null ? String(item.weight) : "",
+      height: item.height != null ? String(item.height) : "",
+    };
+
     setSelected(item);
     setPatient(null);
     setHistory([]);
     setExam({ ...EMPTY_EXAM, symptoms: item.initialSymptoms || "" });
-    setVitals(EMPTY_VITALS);
+    setVitals(receptionVitals);
     setMedicalRecordId("");
     setPrimaryIcd("");
     setSecondaryIcds([]);
     setClinicalDiagnosisNote("");
     setIsManualDiagnosis(false);
+    setFollowUp(EMPTY_FOLLOW_UP);
     setMedLines([{ medicineId: "", quantity: 1, dosage: "", unitPrice: 0 }]);
     setSvcLines([{ serviceId: "", quantity: 1, unitPrice: 0 }]);
 
@@ -357,7 +373,14 @@ export function useDoctorExamination() {
       if (raw) {
         const draft = JSON.parse(raw);
         setExam({ ...EMPTY_EXAM, ...(draft.exam || {}) });
-        setVitals({ ...EMPTY_VITALS, ...(draft.vitals || {}) });
+        setVitals({
+          pulse: draft.vitals?.pulse || receptionVitals.pulse,
+          temperature: draft.vitals?.temperature || receptionVitals.temperature,
+          bloodPressure:
+            draft.vitals?.bloodPressure || receptionVitals.bloodPressure,
+          weight: draft.vitals?.weight || receptionVitals.weight,
+          height: draft.vitals?.height || receptionVitals.height,
+        });
         if (Array.isArray(draft.medLines) && draft.medLines.length) {
           setMedLines(draft.medLines);
         }
@@ -372,6 +395,7 @@ export function useDoctorExamination() {
         if (draft.secondaryIcds !== undefined) setSecondaryIcds(draft.secondaryIcds);
         if (draft.clinicalDiagnosisNote !== undefined) setClinicalDiagnosisNote(draft.clinicalDiagnosisNote);
         if (draft.isManualDiagnosis !== undefined) setIsManualDiagnosis(draft.isManualDiagnosis);
+        if (draft.followUp !== undefined) setFollowUp({ ...EMPTY_FOLLOW_UP, ...draft.followUp });
 
         setMedicalRecordId(draft.medicalRecordId || "");
         notify(
@@ -514,6 +538,7 @@ export function useDoctorExamination() {
   /* Lưu hồ sơ khám (BENHAN) — backend chưa có API → giữ dữ liệu ở UI */
   const saveMedicalRecord = async () => {
     if (!selected) return { ok: false, hard: false };
+    const combinedNotes = mergeNotesWithFollowUp(exam.notes, followUp);
     const payload = {
       receptionId: selected.id,
       patientId: selected.patientId,
@@ -523,7 +548,7 @@ export function useDoctorExamination() {
       localExam: exam.localExam,
       diagnosis: exam.diagnosis,
       prognosis: exam.prognosis,
-      notes: exam.notes,
+      notes: combinedNotes,
       examinationDate: examDate,
       recordId: medicalRecordId || undefined,
     };
@@ -577,9 +602,10 @@ export function useDoctorExamination() {
     }
 
     try {
+      const combinedNotes = mergeNotesWithFollowUp(exam.notes, followUp);
       await axios.post(PRESCRIPTION_API, {
         medicalRecordId: recordId,
-        advice: exam.notes || exam.prognosis || "",
+        advice: combinedNotes || exam.prognosis || "",
         details: lines.map((line, index) => ({
           id: `CTDT_${selected.id}_${index + 1}`,
           medicineId: line.medicineId,
@@ -649,6 +675,12 @@ export function useDoctorExamination() {
     if (!exam.symptoms.trim()) return "BR-042: phải nhập Triệu chứng.";
     if (!exam.diagnosis.trim()) return "BR-042: phải nhập Chẩn đoán.";
     if (!exam.notes.trim()) return "BR-042: phải nhập Ghi chú điều trị.";
+    if (followUp.preset && !followUp.date) {
+      return "Vui lòng chọn ngày hẹn tái khám.";
+    }
+    if (followUp.date && followUp.date <= examDate) {
+      return "Ngày hẹn tái khám phải sau ngày khám hiện tại.";
+    }
     /* BR-046: một thuốc không xuất hiện nhiều lần trong cùng đơn */
     const ids = medLines
       .filter((line) => line.medicineId)
@@ -676,22 +708,19 @@ export function useDoctorExamination() {
     setBusy(true);
     const warnings = [];
 
-    /* 1. Hồ sơ khám — dùng id trả về trực tiếp (state chưa cập nhật kịp) */
-    let recordId = medicalRecordId;
-    if (!recordId) {
-      const recordResult = await saveMedicalRecord();
-      if (recordResult.hard) {
-        notify("error", `Lưu hồ sơ khám thất bại: ${recordResult.error}`);
-        setBusy(false);
-        return;
-      }
-      if (recordResult.missingApi) {
-        warnings.push(
-          "Backend chưa có API hồ sơ khám (BENHAN) — hồ sơ được giữ nháp trên giao diện.",
-        );
-      }
-      recordId = recordResult.id || "";
+    /* 1. Hồ sơ khám — luôn lưu/cập nhật mới nhất trước khi chốt đơn & hóa đơn */
+    const recordResult = await saveMedicalRecord();
+    if (recordResult.hard) {
+      notify("error", `Lưu hồ sơ khám thất bại: ${recordResult.error}`);
+      setBusy(false);
+      return;
     }
+    if (recordResult.missingApi) {
+      warnings.push(
+        "Backend chưa có API hồ sơ khám (BENHAN) — hồ sơ được giữ nháp trên giao diện.",
+      );
+    }
+    const recordId = recordResult.id || medicalRecordId || "";
 
     /* 2. Đơn thuốc */
     const rxResult = await savePrescription(recordId);
@@ -1236,6 +1265,39 @@ export function useDoctorExamination() {
     selected.queueStatus !== "QuaHan" &&
     (!selected.receptionDate || selected.receptionDate >= today);
 
+  const handleSelectFollowUpPreset = (preset) => {
+    if (!preset) {
+      setFollowUp(EMPTY_FOLLOW_UP);
+      return;
+    }
+    if (preset === "custom") {
+      setFollowUp((prev) => ({
+        ...prev,
+        preset: "custom",
+        date: prev.date || addWeeksToDate(examDate || today, 1),
+      }));
+      return;
+    }
+    const weeks = Number(preset);
+    setFollowUp((prev) => ({
+      ...prev,
+      preset,
+      date: addWeeksToDate(examDate || today, weeks),
+    }));
+  };
+
+  const handleFollowUpDateChange = (date) => {
+    setFollowUp((prev) => ({
+      ...prev,
+      preset: prev.preset || "custom",
+      date,
+    }));
+  };
+
+  const handleFollowUpNoteChange = (note) => {
+    setFollowUp((prev) => ({ ...prev, note }));
+  };
+
   return {
     // Session & Bác sĩ
     doctorId,
@@ -1279,6 +1341,10 @@ export function useDoctorExamination() {
     // Khám & Chẩn đoán ICD
     exam,
     setExam,
+    followUp,
+    handleSelectFollowUpPreset,
+    handleFollowUpDateChange,
+    handleFollowUpNoteChange,
     primaryIcd,
     secondaryIcds,
     clinicalDiagnosisNote,

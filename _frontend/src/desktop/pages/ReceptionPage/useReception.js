@@ -4,9 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../../context/AuthContext.jsx";
 import { getCollectionData } from "../../../utils/apiResponse.js";
 import { getLocalDateString } from "../../../utils/date.js";
-import { getSymptomsBySpecialty } from "../../constants/medicalConstants.js";
+import {
+  getSymptomsBySpecialty,
+  toggleSymptomText,
+} from "../../constants/medicalConstants.js";
 import {
   CHECKIN_API,
+  DEFAULT_NORMAL_VITALS,
   createInitialFormData,
   DOCTOR_API,
   PATIENT_API,
@@ -195,27 +199,10 @@ export function useReception() {
   }, [selectedSpecialtyId]);
 
   const handleToggleSymptom = (symp) => {
-    const current = (formData.initialSymptoms || "").trim();
-    if (!current) {
-      setFormData((prev) => ({ ...prev, initialSymptoms: symp }));
-      return;
-    }
-    const items = current
-      .split(/[,;\n]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const exists = items.some(
-      (item) => item.toLowerCase() === symp.toLowerCase(),
-    );
-    let updated;
-    if (exists) {
-      updated = items.filter(
-        (item) => item.toLowerCase() !== symp.toLowerCase(),
-      );
-    } else {
-      updated = [...items, symp];
-    }
-    setFormData((prev) => ({ ...prev, initialSymptoms: updated.join(", ") }));
+    setFormData((prev) => ({
+      ...prev,
+      initialSymptoms: toggleSymptomText(prev.initialSymptoms, symp),
+    }));
   };
 
   // 6. Quét QR / tra cứu lịch hẹn tại quầy (mọi lần quét đều ghi vết vào bảng lichsucheckin)
@@ -258,6 +245,11 @@ export function useReception() {
       appointmentId: result.appointmentId || "",
       receptionType: "HenTruoc",
       initialSymptoms: result.reason || "Khám theo lịch hẹn",
+      pulse: prev.pulse || DEFAULT_NORMAL_VITALS.pulse,
+      temperature: prev.temperature || DEFAULT_NORMAL_VITALS.temperature,
+      bloodPressure: prev.bloodPressure || DEFAULT_NORMAL_VITALS.bloodPressure,
+      weight: prev.weight || DEFAULT_NORMAL_VITALS.weight,
+      height: prev.height || DEFAULT_NORMAL_VITALS.height,
     }));
 
     const when = [result.appointmentDate, result.appointmentTime]

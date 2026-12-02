@@ -18,6 +18,14 @@ export const FALLBACK_SPECIALTIES = [
   { id: "CK_MAT", name: "Chuyên Khoa Mắt" },
 ];
 
+export const DEFAULT_NORMAL_VITALS = {
+  pulse: "75",
+  temperature: "36.5",
+  bloodPressure: "120/80",
+  weight: "60",
+  height: "165",
+};
+
 export const createInitialFormData = (today, loggedInStaffId = "") => ({
   patientId: "",
   employeeId: loggedInStaffId || "",
@@ -32,9 +40,5 @@ export const createInitialFormData = (today, loggedInStaffId = "") => ({
   patientGender: "Nam",
   patientDob: "",
   patientAddress: "",
-  pulse: "",
-  temperature: "",
-  bloodPressure: "",
-  weight: "",
-  height: "",
+  ...DEFAULT_NORMAL_VITALS,
 });

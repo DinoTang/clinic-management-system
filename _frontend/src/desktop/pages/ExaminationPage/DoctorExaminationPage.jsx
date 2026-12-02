@@ -64,6 +64,10 @@ function DoctorExaminationPage() {
     // Khám & Chẩn đoán ICD
     exam,
     setExam,
+    followUp,
+    handleSelectFollowUpPreset,
+    handleFollowUpDateChange,
+    handleFollowUpNoteChange,
     primaryIcd,
     secondaryIcds,
     clinicalDiagnosisNote,
@@ -350,6 +354,11 @@ function DoctorExaminationPage() {
                 exam={exam}
                 setExam={setExam}
                 examEditable={examEditable}
+                examDate={examDate}
+                followUp={followUp}
+                onSelectFollowUpPreset={handleSelectFollowUpPreset}
+                onFollowUpDateChange={handleFollowUpDateChange}
+                onFollowUpNoteChange={handleFollowUpNoteChange}
               />
             </div>
           )}
@@ -431,6 +440,7 @@ function DoctorExaminationPage() {
         medicalRecordId={medicalRecordId}
         vitals={vitals}
         exam={exam}
+        followUp={followUp}
         medLines={medLines}
         medicines={medicines}
         svcLines={svcLines}

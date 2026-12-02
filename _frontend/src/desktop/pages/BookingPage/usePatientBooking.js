@@ -3,7 +3,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { downloadTicketPdf } from "../../../utils/appointmentTicketPdf.js";
 import { getCollectionData } from "../../../utils/apiResponse.js";
 import { getLocalDateString } from "../../../utils/date.js";
-import { getSymptomsBySpecialty } from "../../constants/medicalConstants.js";
+import {
+  getSymptomsBySpecialty,
+  toggleSymptomText,
+} from "../../constants/medicalConstants.js";
 import {
   APPOINTMENT_API,
   createInitialBookingData,
@@ -74,27 +77,10 @@ export function usePatientBooking(patientProfile = null) {
   }, [bookingData.specialtyId]);
 
   const handleToggleSymptom = (symp) => {
-    const current = (bookingData.reason || "").trim();
-    if (!current) {
-      setBookingData((prev) => ({ ...prev, reason: symp }));
-      return;
-    }
-    const items = current
-      .split(/[,;\n]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const exists = items.some(
-      (item) => item.toLowerCase() === symp.toLowerCase(),
-    );
-    let updated;
-    if (exists) {
-      updated = items.filter(
-        (item) => item.toLowerCase() !== symp.toLowerCase(),
-      );
-    } else {
-      updated = [...items, symp];
-    }
-    setBookingData((prev) => ({ ...prev, reason: updated.join(", ") }));
+    setBookingData((prev) => ({
+      ...prev,
+      reason: toggleSymptomText(prev.reason, symp),
+    }));
   };
 
   // Tìm kiếm các ca trực trong ngày của bác sĩ (hiển thị cả ca hết slot để BN biết tình trạng)

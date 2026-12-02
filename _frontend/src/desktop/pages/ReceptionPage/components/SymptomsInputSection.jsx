@@ -1,4 +1,4 @@
-import React from "react";
+import { isSymptomSelected } from "../../../constants/medicalConstants.js";
 
 export default function SymptomsInputSection({
   selectedSpecialtyId,
@@ -38,8 +38,7 @@ export default function SymptomsInputSection({
           }}
         >
           {suggestedSymptoms.map((symp, idx) => {
-            const currentText = (formData.initialSymptoms || "").toLowerCase();
-            const isSelected = currentText.includes(symp.toLowerCase());
+            const isSelected = isSymptomSelected(formData.initialSymptoms, symp);
             return (
               <button
                 key={idx}

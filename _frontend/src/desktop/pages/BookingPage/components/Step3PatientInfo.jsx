@@ -1,4 +1,4 @@
-import React from "react";
+import { isSymptomSelected } from "../../../constants/medicalConstants.js";
 
 export default function Step3PatientInfo({
   bookingData,
@@ -95,8 +95,7 @@ export default function Step3PatientInfo({
               }}
             >
               {suggestedSymptoms.map((symp, idx) => {
-                const currentText = (bookingData.reason || "").toLowerCase();
-                const isSelected = currentText.includes(symp.toLowerCase());
+                const isSelected = isSymptomSelected(bookingData.reason, symp);
                 return (
                   <button
                     key={idx}

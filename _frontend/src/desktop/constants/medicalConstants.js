@@ -302,3 +302,41 @@ export function getSymptomsBySpecialty(specialtyId) {
   if (key.includes("NOI")) return SPECIALTY_COMMON_SYMPTOMS.CK_NOI;
   return SPECIALTY_COMMON_SYMPTOMS[key] || SPECIALTY_COMMON_SYMPTOMS.DEFAULT;
 }
+
+function escapeSymptomRegex(text) {
+  return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function buildSymptomRegex(symptom) {
+  const clean = String(symptom || "").trim();
+  if (!clean) return null;
+  return new RegExp(
+    `(^|[,;\\n]\\s*)${escapeSymptomRegex(clean)}(?=\\s*(?:$|[,;\\n]))`,
+    "gi",
+  );
+}
+
+export function isSymptomSelected(currentText, symptom) {
+  if (!currentText || !symptom) return false;
+  const regex = buildSymptomRegex(symptom);
+  return regex ? regex.test(String(currentText)) : false;
+}
+
+export function toggleSymptomText(currentText, symptom) {
+  const cleanSymp = String(symptom || "").trim();
+  if (!cleanSymp) return String(currentText || "");
+
+  const raw = String(currentText || "").trim();
+  if (!raw) return cleanSymp;
+
+  if (isSymptomSelected(raw, cleanSymp)) {
+    const regex = buildSymptomRegex(cleanSymp);
+    return raw
+      .replace(regex, "")
+      .replace(/\s*[,;]\s*(?:[,;]\s*)+/g, ", ")
+      .replace(/^\s*[,;\n]+\s*|\s*[,;\n]+\s*$/g, "")
+      .trim();
+  }
+
+  return `${raw.replace(/\s*[,;]+\s*$/, "")}, ${cleanSymp}`;
+}

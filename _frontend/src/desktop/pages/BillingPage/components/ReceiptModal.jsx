@@ -133,6 +133,23 @@ export default function ReceiptModal({
             </div>
           </div>
 
+          {receiptInvoice.patientMeta?.followUp?.summary && (
+            <div
+              style={{
+                marginTop: "10px",
+                padding: "8px 12px",
+                background: "#f0f9ff",
+                border: "1px solid #bae6fd",
+                borderRadius: "6px",
+                fontSize: "12.5px",
+                color: "#0369a1",
+              }}
+            >
+              <b>Lịch hẹn tái khám dự kiến:</b>{" "}
+              {receiptInvoice.patientMeta.followUp.summary}
+            </div>
+          )}
+
           <div className="receipt-stamp-box">
             <div style={{ fontSize: "11px", color: "#64748b" }}>
               * Lưu ý: Quý khách vui lòng giữ lại hóa đơn để tái khám và đối
