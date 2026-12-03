@@ -27,6 +27,8 @@ public interface AppointmentRepository extends
 
     List<Appointment> findByAppointmentDateAndDeletedFalse(LocalDate date);
 
+    List<Appointment> findByPatientIdAndAppointmentDateAndDeletedFalse(String patientId, LocalDate appointmentDate);
+
     boolean existsByPatientIdAndScheduleIdAndDeletedFalseAndStatusNotIn(
             String patientId,
             String scheduleId,

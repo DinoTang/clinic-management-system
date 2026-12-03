@@ -108,6 +108,12 @@ public class CheckInServiceImpl implements CheckInService {
                     "Lịch hẹn " + code + " đã được tiếp đón trước đó, không thể tiếp đón lại.");
         }
 
+        // 4. Kiểm tra đúng ngày khám và đúng khung giờ ca khám (cho phép check-in sớm tối đa 30 phút)
+        AppointmentService.CheckInWindowIssue windowIssue = appointmentService.validateCheckInWindow(appointment);
+        if (windowIssue != null) {
+            return saveFailure(log, windowIssue.resultCode(), windowIssue.message());
+        }
+
         // Hợp lệ: ghi nhận thành công và chỉ điền thông tin lịch hẹn khi hợp lệ
         log.setResult(CheckInLog.RESULT_SUCCESS);
         checkInLogRepository.save(log);

@@ -1,5 +1,6 @@
 package com.clinic.management._appointment;
 
+import com.clinic.management._checkin.CheckInLog;
 import com.clinic.management._email.EmailService;
 import com.clinic.management._patient.Patient;
 import com.clinic.management._patient.PatientRepository;
@@ -9,6 +10,7 @@ import com.clinic.management._schedule.DoctorSchedule;
 import com.clinic.management._schedule.DoctorScheduleRepository;
 import com.clinic.management._schedule.DoctorScheduleService;
 import com.clinic.management.common.enums.AppointmentStatus;
+import com.clinic.management.common.enums.SpecialtyStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -149,6 +151,14 @@ public class AppointmentServiceImpl implements AppointmentService {
                 || !appointment.getAppointmentTime().isBefore(schedule.getEndTime())) {
             throw new IllegalArgumentException("Ngày, giờ hoặc bác sĩ không khớp với ca trực đã chọn.");
         }
+        if (schedule.getDoctor().isDeleted()) {
+            throw new IllegalStateException("Bác sĩ thuộc ca trực này hiện không còn hoạt động.");
+        }
+        if (schedule.getDoctor().getSpecialty() != null
+                && (schedule.getDoctor().getSpecialty().isDeleted()
+                || schedule.getDoctor().getSpecialty().getStatus() == SpecialtyStatus.INACTIVE)) {
+            throw new IllegalStateException("Chuyên khoa thuộc ca trực này hiện đang ngừng hoạt động.");
+        }
 
         boolean alreadyBooked = appointmentRepository.existsByPatientIdAndScheduleIdAndDeletedFalseAndStatusNotIn(
                 appointment.getPatientId(),
@@ -158,6 +168,8 @@ public class AppointmentServiceImpl implements AppointmentService {
         if (alreadyBooked) {
             throw new IllegalStateException("Bệnh nhân này đã có lịch hẹn trong ca trực hiện tại!");
         }
+
+        validateNoSameDayTimeConflict(appointment, schedule);
 
         long currentBookings = appointmentRepository.countActiveAppointmentsByScheduleId(appointment.getScheduleId());
         if ("DaDay".equalsIgnoreCase(schedule.getStatus())
@@ -393,6 +405,125 @@ public class AppointmentServiceImpl implements AppointmentService {
             return cutoff != null && now.isAfter(cutoff);
         }
         return false;
+    }
+
+    private static final int EARLY_CHECKIN_MINUTES = 30;
+    private static final DateTimeFormatter DATE_VN_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter TIME_HM_FMT = DateTimeFormatter.ofPattern("HH:mm");
+
+    @Override
+    public CheckInWindowIssue validateCheckInWindow(Appointment appointment) {
+        return validateCheckInWindow(appointment, LocalDate.now(), LocalTime.now());
+    }
+
+    /**
+     * Kiểm tra lịch hẹn có đúng ngày hôm nay và nằm trong khung ca cho phép
+     * (từ 30 phút trước giờ bắt đầu ca cho đến hết giờ kết thúc ca) hay không.
+     */
+    CheckInWindowIssue validateCheckInWindow(Appointment appointment, LocalDate today, LocalTime now) {
+        if (appointment == null) {
+            return null;
+        }
+
+        DoctorSchedule schedule = !isBlank(appointment.getScheduleId())
+                ? scheduleRepository.findById(appointment.getScheduleId()).orElse(null)
+                : null;
+
+        if (schedule != null && (Boolean.TRUE.equals(schedule.getDeleted()) || "Huy".equalsIgnoreCase(schedule.getStatus()))) {
+            return new CheckInWindowIssue(
+                    CheckInLog.RESULT_SCHEDULE_CANCELLED,
+                    "Ca trực của lịch hẹn " + appointment.getId() + " đã bị huỷ, vui lòng liên hệ quầy lễ tân để đổi lịch."
+            );
+        }
+
+        LocalDate targetDate = appointment.getAppointmentDate() != null
+                ? appointment.getAppointmentDate()
+                : (schedule != null ? schedule.getExaminationDate() : null);
+
+        if (targetDate != null && targetDate.isAfter(today)) {
+            return new CheckInWindowIssue(
+                    CheckInLog.RESULT_WRONG_DATE,
+                    "Lịch hẹn " + appointment.getId() + " có ngày khám "
+                            + targetDate.format(DATE_VN_FMT) + ", chưa đến ngày check-in."
+            );
+        }
+
+        if (targetDate != null && targetDate.isBefore(today)) {
+            return new CheckInWindowIssue(
+                    CheckInLog.RESULT_EXPIRED,
+                    "Lịch hẹn " + appointment.getId() + " đã quá ngày khám ("
+                            + targetDate.format(DATE_VN_FMT) + "), không thể tiếp đón."
+            );
+        }
+
+        LocalTime startTime = (schedule != null && schedule.getStartTime() != null)
+                ? schedule.getStartTime()
+                : appointment.getAppointmentTime();
+        LocalTime endTime = schedule != null ? schedule.getEndTime() : null;
+
+        if (startTime != null) {
+            LocalTime earliestAllowed = startTime.isBefore(LocalTime.of(0, EARLY_CHECKIN_MINUTES))
+                    ? LocalTime.MIN
+                    : startTime.minusMinutes(EARLY_CHECKIN_MINUTES);
+            if (now.isBefore(earliestAllowed)) {
+                String shiftWindow = endTime != null
+                        ? startTime.format(TIME_HM_FMT) + " - " + endTime.format(TIME_HM_FMT)
+                        : startTime.format(TIME_HM_FMT);
+                return new CheckInWindowIssue(
+                        CheckInLog.RESULT_WRONG_SHIFT,
+                        "Lịch hẹn " + appointment.getId() + " thuộc ca " + shiftWindow
+                                + " hôm nay. Chỉ được check-in từ " + earliestAllowed.format(TIME_HM_FMT)
+                                + " (trước giờ khám " + EARLY_CHECKIN_MINUTES + " phút)."
+                );
+            }
+        }
+
+        if (endTime != null && now.isAfter(endTime)) {
+            return new CheckInWindowIssue(
+                    CheckInLog.RESULT_EXPIRED,
+                    "Lịch hẹn " + appointment.getId() + " đã quá giờ kết thúc ca ("
+                            + endTime.format(TIME_HM_FMT) + "), không thể tiếp đón."
+            );
+        }
+
+        return null;
+    }
+
+    private void validateNoSameDayTimeConflict(Appointment newAppt, DoctorSchedule newSchedule) {
+        List<Appointment> sameDay = appointmentRepository.findByPatientIdAndAppointmentDateAndDeletedFalse(
+                newAppt.getPatientId(), newAppt.getAppointmentDate()
+        );
+        if (sameDay == null || sameDay.isEmpty()) {
+            return;
+        }
+        LocalTime newStart = newSchedule.getStartTime();
+        LocalTime newEnd = newSchedule.getEndTime();
+        for (Appointment other : sameDay) {
+            if (other.getStatus() == AppointmentStatus.CANCELLED || other.getStatus() == AppointmentStatus.NO_SHOW) {
+                continue;
+            }
+            if (newSchedule.getId() != null && newSchedule.getId().equals(other.getScheduleId())) {
+                continue;
+            }
+            DoctorSchedule otherSchedule = !isBlank(other.getScheduleId())
+                    ? scheduleRepository.findById(other.getScheduleId()).orElse(null)
+                    : null;
+            LocalTime otherStart = (otherSchedule != null && otherSchedule.getStartTime() != null)
+                    ? otherSchedule.getStartTime()
+                    : other.getAppointmentTime();
+            LocalTime otherEnd = (otherSchedule != null && otherSchedule.getEndTime() != null)
+                    ? otherSchedule.getEndTime()
+                    : null;
+
+            boolean overlaps = (otherStart != null && otherEnd != null)
+                    ? otherStart.isBefore(newEnd) && newStart.isBefore(otherEnd)
+                    : (otherStart != null && !otherStart.isBefore(newStart) && otherStart.isBefore(newEnd));
+            if (overlaps) {
+                throw new IllegalStateException(
+                        "Bệnh nhân đã có lịch hẹn (" + other.getId() + ") trùng khung giờ trong ngày "
+                                + newAppt.getAppointmentDate() + "!");
+            }
+        }
     }
 
     private boolean isBlank(String value) {

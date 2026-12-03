@@ -19,7 +19,11 @@ public interface AppointmentService {
     Appointment createAppointment(Appointment appointment);
     Appointment updateAppointment(String id, Appointment appointment);
     void deleteAppointment(String id);
+    record CheckInWindowIssue(String resultCode, String message) {
+    }
+
     int expireOverdueAppointments();
     boolean expireIfOverdue(Appointment appointment);
+    CheckInWindowIssue validateCheckInWindow(Appointment appointment);
     void syncScheduleSlotStatus(String scheduleId);
 }
