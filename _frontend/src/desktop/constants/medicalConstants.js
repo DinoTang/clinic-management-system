@@ -38,6 +38,14 @@ export const SPECIALTY_COMMON_SYMPTOMS = {
     "Đi ngoài phân lỏng, nhiều lần",
     "Nổi mẩn đỏ, phát ban khắp người",
   ],
+  CK_DAL: [
+    "Ngứa da kéo dài, gãi nhiều về đêm",
+    "Nổi mẩn đỏ, mảng sẩn hoặc mề đay",
+    "Khô da, bong vảy, nứt nẻ",
+    "Nổi mụn viêm, mụn mủ vùng mặt hoặc lưng",
+    "Tổn thương da hình vòng, lan rộng",
+    "Phỏng rộp hoặc kích ứng sau tiếp xúc mỹ phẩm/hóa chất",
+  ],
   DEFAULT: [
     "Sốt nhẹ",
     "Đau đầu",
@@ -52,7 +60,7 @@ export const SPECIALTY_COMMON_SYMPTOMS = {
 
 // 2. DANH MỤC MÃ BỆNH ICD-10 PHỔ BIẾN TẠI PHÒNG KHÁM ĐA KHOA
 export const ICD10_CATALOG = [
-  // Hô hấp / Tai Mũi Họng (J00 - J99)
+  // Hô hấp / Tai Mũi Họng (J00 - J99, H65)
   {
     code: "J02.9",
     name: "Viêm họng cấp, không xác định",
@@ -76,6 +84,18 @@ export const ICD10_CATALOG = [
     name: "Viêm amiđan cấp, không xác định",
     specialty: "CK_TAI",
     chapter: "Hô hấp",
+  },
+  {
+    code: "J30.9",
+    name: "Viêm mũi dị ứng, không xác định",
+    specialty: "CK_TAI",
+    chapter: "Hô hấp",
+  },
+  {
+    code: "H65.9",
+    name: "Viêm tai giữa không mủ, không xác định",
+    specialty: "CK_TAI",
+    chapter: "Tai Mũi Họng",
   },
   {
     code: "J20.9",
@@ -175,43 +195,109 @@ export const ICD10_CATALOG = [
     specialty: "CK_NHI",
     chapter: "Nhiễm khuẩn",
   },
+  {
+    code: "J06.9",
+    name: "Nhiễm khuẩn đường hô hấp trên cấp ở trẻ em",
+    specialty: "CK_NHI",
+    chapter: "Hô hấp",
+  },
+
+  // Da liễu (L00 - L99, B35)
+  {
+    code: "L20.9",
+    name: "Viêm da cơ địa (Chàm / Eczema), không xác định",
+    specialty: "CK_DAL",
+    chapter: "Da liễu",
+  },
+  {
+    code: "L30.9",
+    name: "Viêm da tiếp xúc dị ứng, không xác định",
+    specialty: "CK_DAL",
+    chapter: "Da liễu",
+  },
+  {
+    code: "L50.9",
+    name: "Mày đay dị ứng, không xác định",
+    specialty: "CK_DAL",
+    chapter: "Da liễu",
+  },
+  {
+    code: "B35.9",
+    name: "Bệnh nấm da (Nấm nông ngoài da), không xác định",
+    specialty: "CK_DAL",
+    chapter: "Da liễu",
+  },
 ];
 
 // 3. PHÁC ĐỒ GỢI Ý THUỐC THEO MÃ BỆNH ICD-10
-// Khớp với danh mục thuốc trong Database:
-// TH001: Amlor 5mg (Amlodipine)
-// TH002: Lipitor 20mg (Atorvastatin)
-// TH003: Nexium 40mg (Esomeprazole)
-// TH004: Kremil-S (Antacid dạ dày)
-// TH005: Amoxicillin 500mg (Kháng sinh)
+// Khớp với danh mục thuốc trong Database (TH001 - TH018)
 export const ICD10_MEDICINE_PRESETS = {
-  // Hô hấp / Viêm họng / Viêm xoang / Viêm phế quản
+  // Hô hấp / Tai Mũi Họng
   "J02.9": [
     {
       medicineId: "TH005",
       quantity: 14,
       dosage: "1 viên x 2 lần/ngày (sau ăn sáng, tối)",
     },
+    {
+      medicineId: "TH006",
+      quantity: 10,
+      dosage: "1 viên khi sốt >= 38.5°C hoặc đau rát họng",
+    },
   ],
   "J00": [
     {
-      medicineId: "TH005",
+      medicineId: "TH006",
       quantity: 10,
-      dosage: "1 viên x 2 lần/ngày (sau ăn)",
+      dosage: "1 viên khi sốt hoặc đau đầu (cách 4-6 giờ)",
+    },
+    {
+      medicineId: "TH010",
+      quantity: 7,
+      dosage: "1 viên/ngày sau bữa ăn giảm sổ mũi",
     },
   ],
   "J01.9": [
     {
-      medicineId: "TH005",
-      quantity: 20,
-      dosage: "1 viên x 2 lần/ngày (uống 10 ngày)",
+      medicineId: "TH008",
+      quantity: 14,
+      dosage: "1 viên x 2 lần/ngày ngay trước bữa ăn (7 ngày)",
+    },
+    {
+      medicineId: "TH011",
+      quantity: 15,
+      dosage: "1 gói x 3 lần/ngày sau ăn giúp loãng dịch xoang",
     },
   ],
   "J03.9": [
     {
-      medicineId: "TH005",
+      medicineId: "TH008",
       quantity: 14,
-      dosage: "1 viên x 2 lần/ngày (uống 7 ngày)",
+      dosage: "1 viên x 2 lần/ngày ngay trước bữa ăn (7 ngày)",
+    },
+    {
+      medicineId: "TH006",
+      quantity: 10,
+      dosage: "1 viên khi sốt hoặc đau nuốt",
+    },
+  ],
+  "J30.9": [
+    {
+      medicineId: "TH009",
+      quantity: 14,
+      dosage: "1 viên/ngày vào buổi tối",
+    },
+  ],
+  "H65.9": [
+    {
+      medicineId: "TH008",
+      quantity: 14,
+      dosage: "1 viên x 2 lần/ngày trước ăn",
+    },
+    {
+      medicineId: "TH006",
+      quantity: 10,
+      dosage: "1 viên khi đau tai hoặc sốt",
     },
   ],
   "J20.9": [
@@ -219,6 +305,11 @@ export const ICD10_MEDICINE_PRESETS = {
       medicineId: "TH005",
       quantity: 14,
       dosage: "1 viên x 2 lần/ngày (uống 7 ngày)",
+    },
+    {
+      medicineId: "TH011",
+      quantity: 15,
+      dosage: "1 gói x 3 lần/ngày sau ăn giúp tiêu đờm",
     },
   ],
 
@@ -250,7 +341,7 @@ export const ICD10_MEDICINE_PRESETS = {
     },
   ],
 
-  // Tiêu hóa / Dạ dày / Trào ngược
+  // Tiêu hóa / Nội tiết / Chuyển hóa
   "K29.7": [
     {
       medicineId: "TH003",
@@ -287,6 +378,115 @@ export const ICD10_MEDICINE_PRESETS = {
       dosage: "1 viên x 2 lần/ngày (phác đồ diệt khuẩn kèm theo)",
     },
   ],
+  "E11.9": [
+    {
+      medicineId: "TH014",
+      quantity: 60,
+      dosage: "1 viên x 2 lần/ngày ngay sau bữa ăn sáng và tối",
+    },
+  ],
+  "M10.9": [
+    {
+      medicineId: "TH015",
+      quantity: 30,
+      dosage: "1 viên/ngày sau bữa ăn chính",
+    },
+  ],
+
+  // Nhi khoa
+  "A09": [
+    {
+      medicineId: "TH012",
+      quantity: 10,
+      dosage: "Pha 1 gói trong 200ml nước sôi để nguội uống bù điện giải",
+    },
+    {
+      medicineId: "TH013",
+      quantity: 10,
+      dosage: "1-2 ống/ngày trước hoặc sau ăn",
+    },
+  ],
+  "R50.9": [
+    {
+      medicineId: "TH007",
+      quantity: 10,
+      dosage: "Pha 1 gói khi trẻ sốt >= 38.5°C, cách 4-6 giờ",
+    },
+    {
+      medicineId: "TH012",
+      quantity: 6,
+      dosage: "Pha uống từng ngụm bù nước khi sốt",
+    },
+  ],
+  "B34.9": [
+    {
+      medicineId: "TH007",
+      quantity: 10,
+      dosage: "Pha 1 gói khi trẻ sốt >= 38.5°C",
+    },
+  ],
+  "J06.9": [
+    {
+      medicineId: "TH007",
+      quantity: 10,
+      dosage: "Pha 1 gói khi trẻ sốt >= 38.5°C",
+    },
+    {
+      medicineId: "TH011",
+      quantity: 10,
+      dosage: "Pha 1 gói x 2 lần/ngày sau ăn giúp loãng đờm",
+    },
+  ],
+
+  // Da liễu
+  "L20.9": [
+    {
+      medicineId: "TH016",
+      quantity: 1,
+      dosage: "Bôi lớp mỏng lên vùng da tổn thương 1-2 lần/ngày",
+    },
+    {
+      medicineId: "TH018",
+      quantity: 1,
+      dosage: "Thoa giữ ẩm và phục hồi da 2 lần/ngày",
+    },
+    {
+      medicineId: "TH009",
+      quantity: 10,
+      dosage: "1 viên/ngày buổi tối giảm ngứa",
+    },
+  ],
+  "L30.9": [
+    {
+      medicineId: "TH016",
+      quantity: 1,
+      dosage: "Bôi lớp mỏng vùng da dị ứng 1-2 lần/ngày",
+    },
+    {
+      medicineId: "TH010",
+      quantity: 10,
+      dosage: "1 viên/ngày sau ăn",
+    },
+  ],
+  "L50.9": [
+    {
+      medicineId: "TH009",
+      quantity: 14,
+      dosage: "1 viên/ngày buổi tối",
+    },
+    {
+      medicineId: "TH018",
+      quantity: 1,
+      dosage: "Thoa làm dịu da 2 lần/ngày",
+    },
+  ],
+  "B35.9": [
+    {
+      medicineId: "TH017",
+      quantity: 1,
+      dosage: "Bôi vùng da bị nấm 1-2 lần/ngày liên tục 2-4 tuần",
+    },
+  ],
 };
 
 /**
@@ -299,6 +499,8 @@ export function getSymptomsBySpecialty(specialtyId) {
   if (key.includes("TAI") || key.includes("TMH") || key.includes("HOHAP"))
     return SPECIALTY_COMMON_SYMPTOMS.CK_TAI;
   if (key.includes("NHI")) return SPECIALTY_COMMON_SYMPTOMS.CK_NHI;
+  if (key.includes("DAL") || key.includes("DA"))
+    return SPECIALTY_COMMON_SYMPTOMS.CK_DAL;
   if (key.includes("NOI")) return SPECIALTY_COMMON_SYMPTOMS.CK_NOI;
   return SPECIALTY_COMMON_SYMPTOMS[key] || SPECIALTY_COMMON_SYMPTOMS.DEFAULT;
 }
