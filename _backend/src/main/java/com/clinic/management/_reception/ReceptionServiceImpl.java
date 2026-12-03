@@ -5,16 +5,22 @@ import com.clinic.management._appointment.AppointmentService;
 import com.clinic.management._checkin.CheckInService;
 import com.clinic.management._patient.Patient;
 import com.clinic.management._patient.PatientRepository;
+import com.clinic.management._room.entities.Room;
+import com.clinic.management._room.repositories.RoomRepository;
 import com.clinic.management._schedule.DoctorSchedule;
 import com.clinic.management._schedule.DoctorScheduleRepository;
+import com.clinic.management._schedule.DoctorScheduleService;
 import com.clinic.management._staff.repositories.StaffRepository;
 import com.clinic.management.common.enums.AppointmentStatus;
+import com.clinic.management.common.enums.RoomStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class ReceptionServiceImpl implements ReceptionService {
@@ -24,6 +30,7 @@ public class ReceptionServiceImpl implements ReceptionService {
     private static final String STATUS_QUEUE_DONE = "DaKham";
     private static final String STATUS_APPOINTMENT_COMPLETED = "HoanTat";
     private static final String STATUS_EXPIRED = "QuaHan";
+    private static final Set<String> VALID_QUEUE_STATUSES = Set.of("ChoKham", "DangKham", "BoQua", "DaKham", "QuaHan");
 
     private final ReceptionRepository receptionRepository;
     private final PatientRepository patientRepository;
@@ -32,6 +39,7 @@ public class ReceptionServiceImpl implements ReceptionService {
     private final CheckInService checkInService;
     private final StaffRepository staffRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
+    private final RoomRepository roomRepository;
 
     public ReceptionServiceImpl(ReceptionRepository receptionRepository,
                                 PatientRepository patientRepository,
@@ -39,7 +47,8 @@ public class ReceptionServiceImpl implements ReceptionService {
                                 AppointmentService appointmentService,
                                 CheckInService checkInService,
                                 StaffRepository staffRepository,
-                                DoctorScheduleRepository doctorScheduleRepository) {
+                                DoctorScheduleRepository doctorScheduleRepository,
+                                RoomRepository roomRepository) {
         this.receptionRepository = receptionRepository;
         this.patientRepository = patientRepository;
         this.appointmentRepository = appointmentRepository;
@@ -47,6 +56,7 @@ public class ReceptionServiceImpl implements ReceptionService {
         this.checkInService = checkInService;
         this.staffRepository = staffRepository;
         this.doctorScheduleRepository = doctorScheduleRepository;
+        this.roomRepository = roomRepository;
     }
 
     @Override
@@ -98,15 +108,31 @@ public class ReceptionServiceImpl implements ReceptionService {
         requireValue(reception.getRoomId(), "Mã phòng không được để trống");
         requireValue(reception.getDoctorId(), "Mã bác sĩ không được để trống");
 
-        LocalDate targetDate = (reception.getReceptionDate() != null) ? reception.getReceptionDate() : LocalDate.now();
+        LocalDate today = LocalDate.now();
+        LocalDate targetDate = (reception.getReceptionDate() != null) ? reception.getReceptionDate() : today;
+        if (!targetDate.equals(today)) {
+            throw new IllegalStateException("Chỉ được tiếp nhận khám trong ngày hôm nay (" + today + "), không thể tiếp nhận cho ngày " + targetDate + ".");
+        }
+
+        Room room = roomRepository.findById(reception.getRoomId())
+                .filter(r -> !r.isDeleted())
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phòng khám: " + reception.getRoomId()));
+        if (room.getStatus() == RoomStatus.INACTIVE) {
+            throw new IllegalStateException("Phòng khám " + room.getId() + " hiện đang ngừng hoạt động.");
+        }
+
+        LocalTime now = LocalTime.now();
         List<DoctorSchedule> schedules = doctorScheduleRepository.findByDoctorIdAndExaminationDate(reception.getDoctorId(), targetDate);
         boolean hasDuty = schedules != null && schedules.stream().anyMatch(s ->
                 !Boolean.TRUE.equals(s.getDeleted())
+                && !"Huy".equalsIgnoreCase(s.getStatus())
                 && !"DaHuy".equalsIgnoreCase(s.getStatus())
                 && !"CANCELLED".equalsIgnoreCase(s.getStatus())
+                && !"DaKetThuc".equalsIgnoreCase(s.getStatus())
+                && !DoctorScheduleService.isScheduleEnded(s, targetDate, now)
         );
         if (!hasDuty) {
-            throw new IllegalStateException("Bác sĩ " + reception.getDoctorId() + " không có lịch trực vào ngày " + targetDate + ". Vui lòng chọn bác sĩ đang có lịch trực!");
+            throw new IllegalStateException("Bác sĩ " + reception.getDoctorId() + " hiện không còn ca trực khả dụng trong ngày " + targetDate + ". Vui lòng chọn bác sĩ đang có lịch trực!");
         }
 
         if (reception.getAppointmentId() == null
@@ -189,6 +215,11 @@ public class ReceptionServiceImpl implements ReceptionService {
             if (examined) {
                 throw new IllegalStateException(
                         "Lịch hẹn " + appointment.getId() + " đã hoàn tất khám bệnh, không thể tiếp đón lại.");
+            }
+
+            AppointmentService.CheckInWindowIssue windowIssue = appointmentService.validateCheckInWindow(appointment);
+            if (windowIssue != null) {
+                throw new IllegalStateException(windowIssue.message());
             }
 
             appointment.setStatus(AppointmentStatus.ARRIVED);
@@ -274,8 +305,14 @@ public class ReceptionServiceImpl implements ReceptionService {
         if (STATUS_EXPIRED.equalsIgnoreCase(reception.getQueueStatus())) {
             throw new IllegalStateException("Lượt tiếp đón đã quá hạn, không thể thay đổi trạng thái!");
         }
+        if (status == null || VALID_QUEUE_STATUSES.stream().noneMatch(v -> v.equalsIgnoreCase(status.trim()))) {
+            throw new IllegalArgumentException("Trạng thái hàng đợi không hợp lệ: " + status);
+        }
 
         String oldStatus = reception.getQueueStatus();
+        if (STATUS_QUEUE_DONE.equalsIgnoreCase(oldStatus) && !STATUS_QUEUE_DONE.equalsIgnoreCase(status)) {
+            throw new IllegalStateException("Lượt tiếp đón đã hoàn tất khám (DaKham), không thể chuyển ngược trạng thái!");
+        }
         reception.setQueueStatus(status);
 
         // BR: Nếu trả về ChoKham từ DangKham hoặc BoQua (bệnh nhân vắng mặt / trả về chờ)

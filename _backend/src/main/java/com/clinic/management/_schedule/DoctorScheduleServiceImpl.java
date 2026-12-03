@@ -1,6 +1,7 @@
 package com.clinic.management._schedule;
 
 import com.clinic.management._appointment.AppointmentRepository;
+import com.clinic.management.common.enums.RoomStatus;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -69,6 +70,9 @@ public class DoctorScheduleServiceImpl implements DoctorScheduleService {
     @Override
     public DoctorSchedule createSchedule(DoctorSchedule schedule) {
         validateBasicFields(schedule);
+        if (schedule.getExaminationDate().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Không thể tạo lịch trực cho ngày trong quá khứ!");
+        }
         validateNoOverlap(null, schedule);
 
         if (!"Huy".equalsIgnoreCase(schedule.getStatus())
@@ -178,6 +182,18 @@ public class DoctorScheduleServiceImpl implements DoctorScheduleService {
         }
         if (schedule.getMaxPatients() == null || schedule.getMaxPatients() <= 0) {
             throw new IllegalArgumentException("Số slot tối đa phải lớn hơn 0!");
+        }
+        if (schedule.getDoctor().isDeleted()) {
+            throw new IllegalArgumentException("Bác sĩ " + schedule.getDoctor().getId() + " đã ngừng hoạt động!");
+        }
+        if (schedule.getRoom().isDeleted() || schedule.getRoom().getStatus() == RoomStatus.INACTIVE) {
+            throw new IllegalArgumentException("Phòng khám " + schedule.getRoom().getId() + " hiện đang ngừng hoạt động!");
+        }
+        if (schedule.getDoctor().getSpecialty() != null
+                && schedule.getRoom().getSpecialty() != null
+                && !Objects.equals(schedule.getDoctor().getSpecialty().getId(), schedule.getRoom().getSpecialty().getId())) {
+            throw new IllegalArgumentException("Phòng khám " + schedule.getRoom().getId()
+                    + " không thuộc chuyên khoa của bác sĩ " + schedule.getDoctor().getId() + "!");
         }
     }
 

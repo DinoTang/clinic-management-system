@@ -1,5 +1,7 @@
 package com.clinic.management._prescription;
 
+import com.clinic.management._medical_record.MedicalRecord;
+import com.clinic.management._medical_record.MedicalRecordRepository;
 import com.clinic.management._medicine.Medicine;
 import com.clinic.management._medicine.MedicineRepository;
 import org.springframework.stereotype.Service;
@@ -14,11 +16,14 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
     private final PrescriptionRepository prescriptionRepository;
     private final MedicineRepository medicineRepository;
+    private final MedicalRecordRepository medicalRecordRepository;
 
     public PrescriptionServiceImpl(PrescriptionRepository prescriptionRepository,
-                                   MedicineRepository medicineRepository) {
+                                   MedicineRepository medicineRepository,
+                                   MedicalRecordRepository medicalRecordRepository) {
         this.prescriptionRepository = prescriptionRepository;
         this.medicineRepository = medicineRepository;
+        this.medicalRecordRepository = medicalRecordRepository;
     }
 
     @Override
@@ -26,6 +31,13 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     public Prescription createPrescription(Prescription prescription) {
         if (prescription.getMedicalRecordId() == null || prescription.getMedicalRecordId().isBlank()) {
             throw new IllegalArgumentException("BR-041: đơn thuốc phải gắn với mã bệnh án.");
+        }
+        MedicalRecord record = medicalRecordRepository.findById(prescription.getMedicalRecordId())
+                .filter(r -> !Boolean.TRUE.equals(r.getDeleted()))
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "BR-041: không tìm thấy hồ sơ khám " + prescription.getMedicalRecordId() + "."));
+        if (prescriptionRepository.findByMedicalRecordIdAndDeletedFalse(record.getId()).isPresent()) {
+            throw new IllegalStateException("Hồ sơ khám " + record.getId() + " đã có đơn thuốc trước đó.");
         }
         if (prescription.getDetails() == null || prescription.getDetails().isEmpty()) {
             throw new IllegalArgumentException("Đơn thuốc phải có ít nhất một dòng thuốc.");

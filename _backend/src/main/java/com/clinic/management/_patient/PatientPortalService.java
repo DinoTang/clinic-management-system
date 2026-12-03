@@ -172,6 +172,10 @@ public class PatientPortalService {
         if (!Objects.equals(appointment.getPatientId(), patientId)) {
             throw new IllegalArgumentException("Lịch hẹn không thuộc hồ sơ bệnh nhân này.");
         }
+        if (appointmentService.expireIfOverdue(appointment)
+                || appointment.getStatus() == AppointmentStatus.NO_SHOW) {
+            throw new IllegalStateException("Lịch hẹn đã quá khung giờ khám, không thể hủy.");
+        }
         if (appointment.getStatus() == AppointmentStatus.CANCELLED) {
             return toAppointment(appointment);
         }
