@@ -44,6 +44,7 @@ const statusLabels = {
   DaDen: "Đã tiếp đón",
   ARRIVED: "Đã tiếp đón",
   "Đã đến": "Đã tiếp đón",
+  DaKham: "Đã khám",
   EXAMINED: "Đã khám",
   "Đã khám": "Đã khám",
   HoanTat: "Hoàn tất khám",
@@ -57,8 +58,11 @@ const statusLabels = {
   COMPLETED: "Đã hoàn tất",
   REJECTED: "Đã từ chối",
   CANCELLED: "Đã hủy",
+  KhongDen: "Không đến",
   NO_SHOW: "Không đến",
   "Không đến": "Không đến",
+  QuaHan: "Quá hạn",
+  "Quá hạn": "Quá hạn",
 };
 
 const statusClasses = {
@@ -68,6 +72,7 @@ const statusClasses = {
   DaDen: "checked_in",
   ARRIVED: "checked_in",
   "Đã đến": "checked_in",
+  DaKham: "completed",
   EXAMINED: "completed",
   "Đã khám": "completed",
   HoanTat: "completed",
@@ -76,26 +81,37 @@ const statusClasses = {
   DaHuy: "cancelled",
   CANCELLED: "cancelled",
   "Đã hủy": "cancelled",
+  KhongDen: "cancelled",
   NO_SHOW: "cancelled",
   "Không đến": "cancelled",
+  QuaHan: "cancelled",
+  "Quá hạn": "cancelled",
 };
 
 function statusClass(status) {
   return `status-${statusClasses[status] || String(status || "").toLowerCase()}`;
 }
 
-function isTerminalStatus(status) {
-  return [
-    "HoanTat",
-    "DaHuy",
-    "COMPLETED",
-    "CANCELLED",
-    "REJECTED",
-    "NO_SHOW",
-    "Hoàn tất",
-    "Đã hủy",
-    "Không đến",
-  ].includes(status);
+function isTerminalStatus(status, queueStatus) {
+  return (
+    [
+      "DaKham",
+      "EXAMINED",
+      "HoanTat",
+      "DaHuy",
+      "COMPLETED",
+      "CANCELLED",
+      "REJECTED",
+      "KhongDen",
+      "NO_SHOW",
+      "QuaHan",
+      "Đã khám",
+      "Hoàn tất",
+      "Đã hủy",
+      "Không đến",
+      "Quá hạn",
+    ].includes(status) || ["DaKham", "HoanTat", "QuaHan"].includes(queueStatus)
+  );
 }
 
 function isCancellable(status) {
@@ -148,24 +164,31 @@ function EmptyState({ title, description, Icon }) {
   );
 }
 
-function AppointmentCard({ appointment, onCancel, Icon }) {
-  const canCancel = isCancellable(appointment.status);
+function AppointmentCard({ appointment, onCancel, Icon, isHistory = false }) {
   const [showQr, setShowQr] = useState(false);
   const isCompleted =
     appointment.status === "HoanTat" ||
     appointment.status === "COMPLETED" ||
     appointment.status === "Hoàn tất" ||
+    appointment.status === "DaKham" ||
     appointment.status === "EXAMINED" ||
     appointment.status === "Đã khám" ||
     appointment.queueStatus === "DaKham" ||
     appointment.queueStatus === "HoanTat";
+  const isPastDate = Boolean(appointment.date && appointment.date < todayString());
+  const isHistoryEntry =
+    isHistory ||
+    isTerminalStatus(appointment.status, appointment.queueStatus) ||
+    isPastDate;
   const hasQueue =
     appointment.queueNumber != null ||
     appointment.status === "DaDen" ||
     appointment.status === "ARRIVED" ||
     appointment.status === "Đã đến" ||
     isCompleted;
-  const canShowQr = !isTerminalStatus(appointment.status) && !hasQueue;
+  const showQueueBanner = !isHistoryEntry && hasQueue;
+  const canCancel = !isHistoryEntry && isCancellable(appointment.status);
+  const canShowQr = !isHistoryEntry && !hasQueue;
   const queueStatusText = isCompleted
     ? "Đã hoàn tất khám"
     : appointment.queueStatus === "DangKham"
@@ -194,7 +217,7 @@ function AppointmentCard({ appointment, onCancel, Icon }) {
           <strong>Lý do khám:</strong> {appointment.reason}
         </p>
       )}
-      {hasQueue && (
+      {showQueueBanner && (
         <div className={`appointment-queue-banner ${isCompleted ? "is-completed" : ""}`}>
           <div className="appointment-queue-number">
             <small>STT</small>
@@ -312,7 +335,7 @@ function AppointmentPage({ appointments, onNavigate, setAppointments, Icon, show
   }, [patientId]);
 
   const filteredAppointments = appointments.filter((appointment) => {
-    const isTerminal = isTerminalStatus(appointment.status);
+    const isTerminal = isTerminalStatus(appointment.status, appointment.queueStatus);
     return filter === "upcoming"
       ? !isTerminal && appointment.date >= today
       : isTerminal || appointment.date < today;
@@ -384,6 +407,7 @@ function AppointmentPage({ appointments, onNavigate, setAppointments, Icon, show
             <AppointmentCard
               appointment={appointment}
               Icon={Icon}
+              isHistory={filter === "history"}
               key={appointment.id}
               onCancel={setCancelTarget}
             />

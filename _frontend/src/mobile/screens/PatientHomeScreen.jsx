@@ -4,15 +4,21 @@ import Avatar from "../components/Avatar";
 import { getAppointments } from "../services/patientApi";
 
 const terminalStatuses = [
+  "DaKham",
+  "EXAMINED",
   "HoanTat",
   "DaHuy",
   "COMPLETED",
   "CANCELLED",
   "REJECTED",
+  "KhongDen",
   "NO_SHOW",
+  "QuaHan",
+  "Đã khám",
   "Hoàn tất",
   "Đã hủy",
   "Không đến",
+  "Quá hạn",
 ];
 
 const upcomingStatusLabels = {
@@ -22,6 +28,7 @@ const upcomingStatusLabels = {
   DaDen: "Đã tiếp đón",
   ARRIVED: "Đã tiếp đón",
   "Đã đến": "Đã tiếp đón",
+  DaKham: "Đã khám",
   EXAMINED: "Đã khám",
   "Đã khám": "Đã khám",
   HoanTat: "Hoàn tất khám",
@@ -30,8 +37,11 @@ const upcomingStatusLabels = {
   DaHuy: "Đã hủy",
   CANCELLED: "Đã hủy",
   "Đã hủy": "Đã hủy",
+  KhongDen: "Không đến",
   NO_SHOW: "Không đến",
   "Không đến": "Không đến",
+  QuaHan: "Quá hạn",
+  "Quá hạn": "Quá hạn",
 };
 
 function hhmm(value) {
@@ -62,6 +72,7 @@ function PatientHomeScreen({ onNavigate, Icon, doctorGender = "MALE", patientId 
             .filter(
               (appointment) =>
                 !terminalStatuses.includes(appointment.status) &&
+                !["DaKham", "HoanTat", "QuaHan"].includes(appointment.queueStatus) &&
                 appointment.date >= today,
             )
             .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
