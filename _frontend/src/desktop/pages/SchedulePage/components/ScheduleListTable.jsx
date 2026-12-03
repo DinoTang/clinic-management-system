@@ -1,4 +1,8 @@
+import { useEffect, useMemo, useState } from "react";
+import Paginate from "../../../../layouts/components/Paginate.jsx";
 import { getShiftMeta } from "../scheduleConstants.js";
+
+const PAGE_SIZE = 10;
 
 export function ScheduleListTable({
   searchTerm,
@@ -8,6 +12,33 @@ export function ScheduleListTable({
   onOpenEditModal,
   onDeleteSchedule,
 }) {
+  const [page, setPage] = useState(0);
+
+  const totalPages = Math.max(1, Math.ceil(filteredSchedules.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+
+  useEffect(() => {
+    if (page !== safePage) {
+      setPage(safePage);
+    }
+  }, [page, safePage]);
+
+  const pagedSchedules = useMemo(
+    () =>
+      filteredSchedules.slice(
+        safePage * PAGE_SIZE,
+        (safePage + 1) * PAGE_SIZE,
+      ),
+    [filteredSchedules, safePage],
+  );
+
+  const paginationData = {
+    empty: filteredSchedules.length === 0,
+    first: safePage === 0,
+    last: safePage >= totalPages - 1,
+    totalPages,
+  };
+
   return (
     <div className="card-box-table">
       <div className="table-header-bar">
@@ -26,7 +57,10 @@ export function ScheduleListTable({
           className="search-input"
           placeholder="Tìm theo mã lịch, phòng, bác sĩ..."
           value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+          onChange={(e) => {
+            setPage(0);
+            setSearchTerm(e.target.value);
+          }}
         />
       </div>
 
@@ -72,7 +106,7 @@ export function ScheduleListTable({
                 </td>
               </tr>
             ) : (
-              filteredSchedules.map((item) => {
+              pagedSchedules.map((item) => {
                 const shiftMeta = getShiftMeta(item.startTime, item.endTime);
                 const maxSlots = Number(item.maxPatients ?? 0);
                 const booked = Number(item.bookedCount ?? 0);
@@ -164,6 +198,12 @@ export function ScheduleListTable({
           </tbody>
         </table>
       </div>
+
+      {!loading && filteredSchedules.length > 0 && (
+        <div style={{ flexShrink: 0 }}>
+          <Paginate data={paginationData} page={safePage} setPage={setPage} />
+        </div>
+      )}
     </div>
   );
 }
