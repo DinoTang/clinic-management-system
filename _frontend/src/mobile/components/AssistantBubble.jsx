@@ -214,9 +214,9 @@ function AssistantPanel({ chat, onClose, onMinimize }) {
             <svg fill="currentColor" height="22" viewBox="0 0 24 24" width="22"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" /></svg>
           </button>
         </form>
-        <p className="assistant-panel__caption">
-          {mode === "ai" ? "Câu trả lời do AI (Gemini) tạo, chỉ mang tính tham khảo." : "Máy chủ chưa bật AI, đang dùng câu trả lời mẫu."}
-        </p>
+        {mode === "offline" && (
+          <p className="assistant-panel__caption">Máy chủ chưa bật AI, đang dùng câu trả lời mẫu.</p>
+        )}
       </section>
     </div>
   );
