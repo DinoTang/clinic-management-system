@@ -43,7 +43,7 @@ export function usePatientBooking(patientProfile = null) {
       .catch((err) => console.error("Lỗi tải chuyên khoa:", err));
 
     axios
-      .get(DOCTOR_API)
+      .get(DOCTOR_API, { params: { page: 0, size: 200 } })
       .then((res) => setDoctors(getCollectionData(res.data)))
       .catch((err) => console.error("Lỗi tải bác sĩ:", err));
   }, []);

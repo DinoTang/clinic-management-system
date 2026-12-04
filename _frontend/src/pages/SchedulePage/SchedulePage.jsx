@@ -57,7 +57,7 @@ function SchedulePage() {
     fetchSchedules();
 
     axios
-      .get(DOCTOR_API)
+      .get(DOCTOR_API, { params: { page: 0, size: 200 } })
       .then((res) => setDoctors(getCollectionData(res.data)))
       .catch((err) => console.error("Lỗi nạp bác sĩ:", err));
   }, []);
@@ -79,7 +79,7 @@ function SchedulePage() {
       doc?.departmentId || doc?.specialtyId || doc?.specialty?.id;
     if (specialtyId) {
       try {
-        const res = await axios.get(ROOM_API);
+        const res = await axios.get(ROOM_API, { params: { page: 0, size: 200 } });
         return getCollectionData(res.data).filter((room) => {
           const roomSpecialtyId =
             room.departmentId ||

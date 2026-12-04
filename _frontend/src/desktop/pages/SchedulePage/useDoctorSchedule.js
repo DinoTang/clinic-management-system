@@ -46,7 +46,7 @@ export function useDoctorSchedule() {
     fetchSchedules();
 
     axios
-      .get(DOCTOR_API)
+      .get(DOCTOR_API, { params: { page: 0, size: 200 } })
       .then((res) => setDoctors(getCollectionData(res.data)))
       .catch((err) => console.error("Lỗi nạp bác sĩ:", err));
   }, []);
@@ -61,14 +61,17 @@ export function useDoctorSchedule() {
   };
 
   // Helper lọc phòng theo bác sĩ
-  const fetchRoomsForDoctor = async (doctorId) => {
+  const fetchRoomsForDoctor = async (doctorId, fallbackSpecialtyId = "") => {
     if (!doctorId) return [];
     const doc = doctors.find((d) => d.id === doctorId);
     const specialtyId =
-      doc?.departmentId || doc?.specialtyId || doc?.specialty?.id;
+      doc?.departmentId ||
+      doc?.specialtyId ||
+      doc?.specialty?.id ||
+      fallbackSpecialtyId;
     if (specialtyId) {
       try {
-        const res = await axios.get(ROOM_API);
+        const res = await axios.get(ROOM_API, { params: { page: 0, size: 200 } });
         return getCollectionData(res.data).filter((room) => {
           const roomSpecialtyId =
             room.departmentId ||
@@ -221,10 +224,16 @@ export function useDoctorSchedule() {
   // Mở Modal Sửa khi click nút Sửa ở từng dòng
   const handleOpenEditModal = async (item) => {
     setEditingScheduleId(item.id);
-    const docId = item.doctor?.id || "";
+    const docId = item.doctor?.id || item.doctorId || "";
+    const fallbackSpecId =
+      item.doctor?.departmentId ||
+      item.doctor?.specialtyId ||
+      item.doctor?.specialty?.id ||
+      item.room?.specialty?.id ||
+      "";
 
     setEditLoadingRooms(true);
-    const rooms = await fetchRoomsForDoctor(docId);
+    const rooms = await fetchRoomsForDoctor(docId, fallbackSpecId);
     setEditAvailableRooms(rooms);
     setEditLoadingRooms(false);
 

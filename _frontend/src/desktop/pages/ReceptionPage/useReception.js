@@ -108,11 +108,11 @@ export function useReception() {
       });
 
     axios
-      .get(ROOM_API)
+      .get(ROOM_API, { params: { page: 0, size: 200 } })
       .then((res) => setRooms(getCollectionData(res.data)))
       .catch(console.error);
     axios
-      .get(DOCTOR_API)
+      .get(DOCTOR_API, { params: { page: 0, size: 200 } })
       .then((res) => setDoctors(getCollectionData(res.data)))
       .catch(console.error);
     fetchTodayQueue();
