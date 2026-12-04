@@ -7,7 +7,7 @@ import com.clinic.management._user.interfaces.IUserRegistration;
 import com.clinic.management._user.repositories.UserRepository;
 import com.clinic.management._auth.dtos.GoogleUserInfo;
 import com.clinic.management._auth.dtos.RegisterRequest;
-import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class UserRegistrationService implements IUserRegistration {
@@ -68,7 +68,8 @@ public class UserRegistrationService implements IUserRegistration {
         user.setId(userGeneratorService.generateId());
         user.setGoogleId(sub);
         user.setEmail(email);
-        user.setUsername(email);
+        user.setUsername(email != null && email.length() > 50 ? email.substring(0, 50) : email);
+        user.setPassword(userGeneratorService.hashPassword(UUID.randomUUID().toString()));
         user.setFullName(fullName);
         return userRepository.save(user);
     }

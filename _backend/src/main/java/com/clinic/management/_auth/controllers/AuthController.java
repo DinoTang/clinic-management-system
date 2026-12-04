@@ -22,9 +22,11 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.clinic.management._user.entities.User;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestController
@@ -47,6 +49,7 @@ public class AuthController {
 	/**
 	 * Đăng nhập Google cho app Android (MediGo): app gửi ID Token lấy từ
 	 * Google Sign-In native, backend xác minh rồi trả JWT như luồng web.
+	 * App mobile kiểm tra user.role theo tên enum ("PATIENT"), nên chuẩn hoá role về name().
 	 */
 	@PostMapping("/google-mobile")
 	public ResponseEntity<?> loginGoogleMobile(
@@ -54,7 +57,8 @@ public class AuthController {
 	) {
 		try {
 			GoogleUserInfo googleUser = googleIdTokenVerifier.verify(request.getIdToken());
-			return ResponseEntity.ok(authService.registerGoogle(googleUser));
+			LoginResponse login = authService.registerGoogle(googleUser);
+			return ResponseEntity.ok(toMobileLoginPayload(login));
 		} catch (InvalidGoogleTokenException ex) {
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
 				.body(Map.of("message", ex.getMessage()));
@@ -62,6 +66,29 @@ public class AuthController {
 			return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
 				.body(Map.of("message", ex.getMessage()));
 		}
+	}
+
+	private Map<String, Object> toMobileLoginPayload(LoginResponse login) {
+		Map<String, Object> userMap = new LinkedHashMap<>();
+		User user = login.getUser();
+		if (user != null) {
+			userMap.put("id", user.getId());
+			userMap.put("username", user.getUsername());
+			userMap.put("fullName", user.getFullName());
+			userMap.put("email", user.getEmail());
+			userMap.put("phone", user.getPhone());
+			userMap.put("googleId", user.getGoogleId());
+			userMap.put("role", user.getRole() != null ? user.getRole().name() : null);
+			userMap.put("status", user.getStatus() != null ? user.getStatus().toString() : null);
+		}
+		Map<String, Object> payload = new LinkedHashMap<>();
+		payload.put("token", login.getToken());
+		payload.put("type", login.getType());
+		payload.put("user", user != null ? userMap : null);
+		payload.put("patientId", login.getPatientId());
+		payload.put("doctorId", login.getDoctorId());
+		payload.put("staffId", login.getStaffId());
+		return payload;
 	}
 
 	/** Web Client ID để app Android khởi tạo Google Sign-In (giá trị công khai). */
@@ -75,7 +102,8 @@ public class AuthController {
             @AuthenticationPrincipal OAuth2User principal) {
 
         if (principal == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("message", "Phiên đăng nhập Google không hợp lệ hoặc đã hết hạn."));
         }
         GoogleUserInfo googleUser = googleUserMapper.toDto(principal.getAttributes());
         LoginResponse response =  authService.registerGoogle(googleUser);

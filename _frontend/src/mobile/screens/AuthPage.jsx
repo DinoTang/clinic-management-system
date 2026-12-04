@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import wordmark from "../../assets/medigo-wordmark.png";
 import IconGG from "../../assets/icon_gg.png";
 import { hasServerUrl, isAndroidApp, isNativeApp } from "../../config/serverConfig";
+import { isPatientRole } from "../../enums/index.js";
 import ButtonLoginGoogle from "../../pages/login/components/ButtonLoginGoogle";
 import ServerSettings from "../components/ServerSettings";
 import {
@@ -148,7 +149,7 @@ function AuthPage({ onLoginSuccess }) {
     try {
       const data = await signInWithGoogleNative();
       const role = data?.user?.role;
-      if (role !== "PATIENT" || !data.token || !data.patientId) {
+      if (!isPatientRole(role) || !data.token || !data.patientId) {
         setMessage("Tài khoản Google này không phải tài khoản bệnh nhân.");
         return;
       }

@@ -11,6 +11,15 @@ export const USER_ROLE = Object.freeze({
   PATIENT: 'Bệnh nhân',
 });
 
+export function isPatientRole(role) {
+  const normalized = String(role ?? '')
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase();
+  return normalized === 'PATIENT' || normalized === 'BENH NHAN';
+}
+
 export const SPECIALTY_STATUS = Object.freeze({
   ACTIVE: 'Đang hoạt động',
   INACTIVE: 'Chuyên khoa ngừng hoạt động',
