@@ -19,5 +19,8 @@ export const CLINIC_CONFIG = {
   vnpayTmnCode: "5VKZAAJR",
   vnpayHashSecret: "DDPPIYDOMWEKRTZNOSUCPWQNDSCILITC",
   vnpayUrl: "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
-  vnpayReturnUrl: "http://localhost:5173/staff/billing",
+  vnpayReturnUrl:
+    typeof window !== "undefined"
+      ? `${window.location.origin}/staff/billing`
+      : "http://localhost:5173/staff/billing",
 };

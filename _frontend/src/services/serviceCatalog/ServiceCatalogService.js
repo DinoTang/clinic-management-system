@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:8080/api/services";
+const API_URL = "/api/services";
 
 export async function getAllPaginate(
     page = 0,

@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:8080/api/dashboard";
+const API_BASE_URL = "/api/dashboard";
 
 const dashboardService = {
   async getDashboardStats() {

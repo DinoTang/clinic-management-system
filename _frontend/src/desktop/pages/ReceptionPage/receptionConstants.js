@@ -2,13 +2,13 @@
  * HẰNG SỐ & ĐỊA CHỈ API DÙNG CHO TRANG TIẾP ĐÓN BỆNH NHÂN (RECEPTION PAGE)
  */
 
-export const RECEPTION_API = "http://localhost:8080/api/receptions";
-export const CHECKIN_API = "http://localhost:8080/api/checkin";
-export const ROOM_API = "http://localhost:8080/api/rooms";
-export const DOCTOR_API = "http://localhost:8080/api/doctors";
-export const PATIENT_API = "http://localhost:8080/api/patients";
-export const SPECIALTY_API = "http://localhost:8080/api/specialties";
-export const SCHEDULE_API = "http://localhost:8080/api/doctor-schedules";
+export const RECEPTION_API = "/api/receptions";
+export const CHECKIN_API = "/api/checkin";
+export const ROOM_API = "/api/rooms";
+export const DOCTOR_API = "/api/doctors";
+export const PATIENT_API = "/api/patients";
+export const SPECIALTY_API = "/api/specialties";
+export const SCHEDULE_API = "/api/doctor-schedules";
 
 export const FALLBACK_SPECIALTIES = [
   { id: "CK_NOI", name: "Chuyên Khoa Nội Tổng Quát" },

@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:8080/api/medicines";
+const API_URL = "/api/medicines";
 
 export async function getAllPaginate(page = 0, size = 10, status = 'all', search = '') {
     const params = new URLSearchParams({

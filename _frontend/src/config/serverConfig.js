@@ -2,10 +2,11 @@ import axios from "axios";
 import { Capacitor } from "@capacitor/core";
 
 /**
- * Cấu hình địa chỉ máy chủ backend cho app Android (MediGo).
+ * Cấu hình địa chỉ máy chủ backend cho Web/Desktop (qua VITE_API_BASE_URL) và app Android (MediGo).
  *
- * - Web / Electron (desktop): giữ nguyên đường dẫn tương đối "/api/..."
- *   (đi qua proxy của Vite hoặc Electron), không thay đổi gì.
+ * - Web / Electron (desktop): mặc định giữ đường dẫn tương đối "/api/..."
+ *   (đi qua proxy của Vite). Nếu đặt VITE_API_BASE_URL trong .env (ví dụ link ngrok),
+ *   mọi lời gọi axios và fetch("/api/...") sẽ gọi thẳng tới URL đó.
  * - App Android (Capacitor): không có proxy, nên mọi lời gọi /api phải
  *   trỏ tới địa chỉ laptop đang chạy backend, ví dụ http://192.168.1.10:8080.
  *   Địa chỉ này do người dùng nhập trong app và lưu ở localStorage, nên khi
@@ -14,11 +15,16 @@ import { Capacitor } from "@capacitor/core";
 
 const STORAGE_KEY = "medigo-server-url";
 const DEFAULT_PORT = "8080";
+const NGROK_HOST_PATTERN = /\.ngrok(?:-free)?\./i;
 
 export const isNativeApp = () => Capacitor.isNativePlatform();
 
 export const isAndroidApp = () =>
   Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+
+function isNgrokUrl(url) {
+  return typeof url === "string" && NGROK_HOST_PATTERN.test(url);
+}
 
 /** Chuẩn hoá chuỗi người dùng nhập: thêm http://, cổng 8080 mặc định, bỏ "/" cuối. */
 export function normalizeServerUrl(input) {
@@ -52,9 +58,11 @@ function readStoredServerUrl() {
   }
 }
 
-/** Địa chỉ máy chủ hiện tại ("" trên web/desktop hoặc khi chưa cấu hình). */
+/** Địa chỉ máy chủ hiện tại (trên web/desktop đọc VITE_API_BASE_URL nếu có; trên APK đọc localStorage). */
 export function getServerUrl() {
-  if (!isNativeApp()) return "";
+  if (!isNativeApp()) {
+    return normalizeServerUrl(import.meta.env.VITE_API_BASE_URL || "");
+  }
   return readStoredServerUrl() || import.meta.env.VITE_DEFAULT_SERVER_URL || "";
 }
 
@@ -62,7 +70,7 @@ export function hasServerUrl() {
   return !isNativeApp() || Boolean(getServerUrl());
 }
 
-/** Ghép đường dẫn API với địa chỉ máy chủ (chỉ có tác dụng trong app Android). */
+/** Ghép đường dẫn API với địa chỉ máy chủ. */
 export function apiUrl(path) {
   const base = getServerUrl();
   if (!base || /^https?:\/\//i.test(path)) return path;
@@ -70,13 +78,57 @@ export function apiUrl(path) {
 }
 
 function applyAxiosBaseUrl() {
-  if (!isNativeApp()) return;
   const base = getServerUrl();
   if (base) {
     axios.defaults.baseURL = base;
+    if (isNgrokUrl(base)) {
+      axios.defaults.headers.common["ngrok-skip-browser-warning"] = "true";
+    } else {
+      delete axios.defaults.headers.common["ngrok-skip-browser-warning"];
+    }
   } else {
     delete axios.defaults.baseURL;
+    delete axios.defaults.headers.common["ngrok-skip-browser-warning"];
   }
+}
+
+function installFetchApiInterceptor() {
+  if (typeof globalThis.fetch !== "function" || globalThis.__medigoFetchPatched) {
+    return;
+  }
+  const nativeFetch = globalThis.fetch.bind(globalThis);
+  globalThis.__medigoFetchPatched = true;
+
+  globalThis.fetch = (input, init) => {
+    const base = getServerUrl();
+    if (!base) {
+      return nativeFetch(input, init);
+    }
+
+    let targetInput = input;
+    let targetUrl = typeof input === "string" ? input : input?.url || "";
+
+    if (typeof input === "string" && input.startsWith("/api")) {
+      targetUrl = apiUrl(input);
+      targetInput = targetUrl;
+    }
+
+    const targetsConfiguredBackend =
+      targetUrl.startsWith(base) || (typeof input === "string" && input.startsWith("/api"));
+
+    if (!targetsConfiguredBackend || !isNgrokUrl(base)) {
+      return nativeFetch(targetInput, init);
+    }
+
+    const headers = new Headers(
+      init?.headers || (input instanceof Request ? input.headers : undefined),
+    );
+    if (!headers.has("ngrok-skip-browser-warning")) {
+      headers.set("ngrok-skip-browser-warning", "true");
+    }
+
+    return nativeFetch(targetInput, { ...init, headers });
+  };
 }
 
 export function setServerUrl(input) {
@@ -108,14 +160,19 @@ export async function testServerConnection(input, timeoutMs = 5000) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
+    const headers = isNgrokUrl(base) ? { "ngrok-skip-browser-warning": "true" } : undefined;
     const response = await fetch(`${base}/api/health`, {
       method: "GET",
+      headers,
       signal: controller.signal,
     });
-    if (!response.ok) {
+    const contentType = response.headers.get("content-type") || "";
+    if (!response.ok || contentType.includes("text/html")) {
       return {
         ok: false,
-        message: `Máy chủ phản hồi lỗi ${response.status}. Hãy kiểm tra backend đã cập nhật bản mới chưa.`,
+        message: contentType.includes("text/html")
+          ? "Đường dẫn trả về trang HTML thay vì API Backend (kiểm tra cảnh báo ngrok hoặc URL)."
+          : `Máy chủ phản hồi lỗi ${response.status}. Hãy kiểm tra backend đã cập nhật bản mới chưa.`,
       };
     }
     return { ok: true, url: base };
@@ -132,5 +189,6 @@ export async function testServerConnection(input, timeoutMs = 5000) {
   }
 }
 
-// Áp dụng ngay khi module được nạp (trước mọi lời gọi axios phía bệnh nhân).
+// Áp dụng ngay khi module được nạp (cho cả axios và fetch).
 applyAxiosBaseUrl();
+installFetchApiInterceptor();

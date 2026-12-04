@@ -1,8 +1,14 @@
 import IconGG from "../../../assets/icon_gg.png";
+import { getServerUrl } from "../../../config/serverConfig";
 
 function ButtonLoginGoogle({classname}){
-	const handleGoogleLogin = async() => {
-		window.location.href = "http://localhost:8080/oauth2/authorization/google";
+	const handleGoogleLogin = async () => {
+		const backendOrigin = (
+			getServerUrl() ||
+			import.meta.env.VITE_BACKEND_URL ||
+			"http://localhost:8080"
+		).replace(/\/+$/, "");
+		window.location.href = `${backendOrigin}/oauth2/authorization/google`;
 	}
 	return (
 		<>

@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:8080/api";
+const API_URL = "/api";
 
 /**
  * Lấy danh sách hóa đơn phân trang, có lọc theo status, method và tìm kiếm

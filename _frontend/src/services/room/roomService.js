@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:8080/api/rooms";
+const API_URL = "/api/rooms";
 
 export async function getAll(page, size, status='all', search='') {
 	const response = await fetch(`${API_URL}?page=${page}&size=${size}&status=${status}&search=${search}`);
