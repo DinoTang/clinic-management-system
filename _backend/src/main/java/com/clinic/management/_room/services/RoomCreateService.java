@@ -29,7 +29,7 @@ public class RoomCreateService implements IRoomCreate {
     @Override
     public Room create(ProfileCreateRequest request){
         if(roomRepository.existsBySpecialtyId(request.getSpecialtyId())){
-            throw new RuntimeException("Đã phòng khám có mã chuyên khoa "+request.getSpecialtyId());
+            throw new RuntimeException("Chuyên khoa " + request.getSpecialtyId() + " đã có phòng khám.");
         }
 
         String roomId = roomGeneratorService.generateId();

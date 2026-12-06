@@ -150,14 +150,13 @@ public class BillingService {
             if (doctorOpt.isPresent()) {
                 Doctor doctor = doctorOpt.get();
                 BigDecimal fee = doctor.getExaminationFee() == null ? BigDecimal.ZERO : doctor.getExaminationFee();
-                String degree = doctor.getAcademicDegree() == null ? "" : " " + doctor.getAcademicDegree();
                 String doctorName = doctor.getUser() == null ? doctor.getId() : doctor.getUser().getFullName();
 
                 InvoiceDetail feeRow = InvoiceDetail.builder()
                         .id(String.format("CTHD%03d", nextDetailSeq++))
                         .itemType(InvoiceItemType.EXAMINATION_FEE)
                         .itemId(doctor.getId())
-                        .itemName("Công khám" + degree + " " + doctorName)
+                        .itemName("Công khám " + doctorName)
                         .quantity(1)
                         .unitPrice(fee)
                         .totalPrice(fee)

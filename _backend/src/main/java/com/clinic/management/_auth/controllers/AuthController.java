@@ -11,6 +11,8 @@ import com.clinic.management._auth.dtos.GoogleMobileLoginRequest;
 import com.clinic.management._auth.services.GoogleIdTokenVerifier;
 import com.clinic.management._auth.services.GoogleIdTokenVerifier.InvalidGoogleTokenException;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.http.ResponseEntity;
@@ -35,15 +37,27 @@ public class AuthController {
 	private final AuthService authService;
 	private final GoogleUserMapper googleUserMapper;
 	private final GoogleIdTokenVerifier googleIdTokenVerifier;
+	private final String frontendUrl;
 
 	public AuthController(
 		AuthService authService,
 		GoogleUserMapper googleUserMapper,
 		GoogleIdTokenVerifier googleIdTokenVerifier
 	){
+		this(authService, googleUserMapper, googleIdTokenVerifier, "http://localhost:5173");
+	}
+
+	@Autowired
+	public AuthController(
+		AuthService authService,
+		GoogleUserMapper googleUserMapper,
+		GoogleIdTokenVerifier googleIdTokenVerifier,
+		@Value("${app.frontend-url:http://localhost:5173}") String frontendUrl
+	){
 		this.authService=authService;
 		this.googleUserMapper = googleUserMapper;
 		this.googleIdTokenVerifier = googleIdTokenVerifier;
+		this.frontendUrl = frontendUrl;
 	}
 
 	/**
@@ -112,7 +126,10 @@ public class AuthController {
 
 	@GetMapping("/login")
 	public void getLogin(HttpServletResponse response) throws IOException {
-		response.sendRedirect("http://localhost:5173/");
+		String baseFrontendUrl = (frontendUrl == null || frontendUrl.isBlank())
+			? "http://localhost:5173"
+			: frontendUrl.trim().replaceAll("/+$", "");
+		response.sendRedirect(baseFrontendUrl + "/");
 	}
 
 	@PostMapping("/login")

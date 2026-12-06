@@ -33,9 +33,10 @@ public class SecurityConfig {
             .oauth2Login(oauth2 -> oauth2
                 // .defaultSuccessUrl("/api/auth/oauth-success", true)
                 .successHandler((request, response, authentication) -> {
-                        response.sendRedirect(
-                            "http://localhost:5173/oauth/callback"
-                        );
+                        String baseFrontendUrl = (frontendUrl == null || frontendUrl.isBlank())
+                            ? "http://localhost:5173"
+                            : frontendUrl.trim().replaceAll("/+$", "");
+                        response.sendRedirect(baseFrontendUrl + "/oauth/callback");
                     })
             );
 
@@ -44,10 +45,10 @@ public class SecurityConfig {
 
     /**
      * Danh sách origin được phép gọi API (phân tách bằng dấu phẩy, hỗ trợ ký tự *).
-     * Mặc định gồm frontend desktop/web (localhost:5173) và app Android MediGo
-     * (Capacitor chạy WebView ở http://localhost, https://localhost hoặc capacitor://localhost).
+     * Mặc định gồm frontend desktop/web (localhost:5173), bản web Vercel (https://*.vercel.app)
+     * và app Android MediGo (Capacitor chạy WebView ở http://localhost, https://localhost hoặc capacitor://localhost).
      */
-    @Value("${app.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173,http://localhost,https://localhost,capacitor://localhost}")
+    @Value("${app.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173,http://localhost,https://localhost,capacitor://localhost,https://*.vercel.app}")
     private String allowedOrigins;
 
     @Value("${app.frontend-url:http://localhost:5173}")
