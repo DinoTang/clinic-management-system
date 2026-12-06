@@ -1,35 +1,62 @@
+import { useEffect, useState } from "react";
 import Form from "./components/Form.jsx";
-import Background from "./components/Background.jsx";
-import IconApp from "../../assets/IconApp.png";
+import Wordmark from "../../assets/medigo-wordmark.png";
+import "./login.css";
+
+function greetingFor(hour) {
+	if (hour < 11) return "Chào buổi sáng";
+	if (hour < 13) return "Chào buổi trưa";
+	if (hour < 18) return "Chào buổi chiều";
+	return "Chào buổi tối";
+}
+
+const timeFormat = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
+const dateFormat = new Intl.DateTimeFormat("vi-VN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+// Đồng hồ của ca làm việc: cập nhật đúng lúc sang phút mới.
+function useNow() {
+	const [now, setNow] = useState(() => new Date());
+	useEffect(() => {
+		let timer;
+		const tick = () => {
+			const current = new Date();
+			setNow(current);
+			timer = window.setTimeout(tick, 60000 - (current.getSeconds() * 1000 + current.getMilliseconds()) + 50);
+		};
+		tick();
+		return () => window.clearTimeout(timer);
+	}, []);
+	return now;
+}
 
 function Login() {
+	const now = useNow();
+	const date = dateFormat.format(now);
 
-	return(
-		<>
-		<div className="lg:hidden flex flex-col items-start gap-4 !p-4 bg-brand">
-			<div className="flex flex-row gap-2 items-center h-fit">
-				<img src={IconApp} alt="App icon" className="w-[3rem] h-[3rem] bg-white !p-2 border rounded-[0.9rem] border-white shadow-xl/20"/>
-				<p className="font-bold text-blue-900">Hệ thống quản lý phòng khám</p>
-			</div>
-			<div className="flex flex-col gap-4 text-white">
-				<p className="text-[2rem] font-bold whitespace-normal">Chăm sóc tốt hơn, cùng nhau.</p>
-			</div>
+	return (
+		<main className="login">
+			<aside className="login-shift" aria-label="Thời gian hiện tại">
+				<p className="login-shift__greeting">{greetingFor(now.getHours())}</p>
+				<time className="login-shift__clock" dateTime={now.toISOString()}>
+					{timeFormat.format(now)}
+				</time>
+				<p className="login-shift__date">{date.charAt(0).toUpperCase() + date.slice(1)}</p>
 
-		</div>
-		<div className="flex items-center bg-b-brand lg:bg-t-brand !p-[1rem] justify-center">
-			<div className="flex flex-row rounded-[1rem] bg-white w-full lg:w-9/10 items-start justify-between shadow-xl/30 rounded-[2rem] overflow-hidden">
-				<div className="w-1/2 h-[44rem] hidden lg:block">
-					<Background/>
+				<p className="login-shift__note">
+					Cổng làm việc nội bộ dành cho Bác sĩ, Lễ tân và Quản trị viên.
+					<br />
+					Bệnh nhân vui lòng đặt lịch qua ứng dụng MediGo.
+				</p>
+			</aside>
+
+			<section className="login-panel">
+				<div className="login-panel__body">
+					<img className="login-panel__wordmark" src={Wordmark} alt="MediGo" />
+					<Form />
 				</div>
-
-				<div className="rounded-[2rem] w-full lg:w-1/2 block">
-					<Form/>
-				</div>
-
-			</div>
-		</div>
-		</>
-		);
+			</section>
+		</main>
+	);
 }
 
 export default Login;

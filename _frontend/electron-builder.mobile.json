@@ -10,6 +10,7 @@
   ],
   "icon": "electron/clinic.ico",
   "extraMetadata": {
+    "name": "medigo",
     "main": "electron/main-mobile.cjs"
   },
   "extraResources": [

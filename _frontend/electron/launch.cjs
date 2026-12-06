@@ -169,18 +169,38 @@ async function launchClinicApp({ mode, app = electronApp }) {
   appUrl.searchParams.set("app", mode);
 
   const createWindow = () => {
-    const window = new BrowserWindow({
+    const windowOptions = {
       title: isDesktop ? "Clinic Management" : "MediGo",
-      width: isDesktop ? 1440 : 430,
-      height: 900,
-      minWidth: isDesktop ? 900 : 360,
-      minHeight: 600,
+      width: isDesktop ? 1440 : 1020,
+      height: isDesktop ? 900 : 700,
+      minWidth: isDesktop ? 900 : 820,
+      minHeight: isDesktop ? 600 : 620,
+      autoHideMenuBar: true,
       icon: path.join(__dirname, "clinic.ico"),
       webPreferences: {
         contextIsolation: true,
         nodeIntegration: false,
       },
-    });
+    };
+
+    if (!isDesktop) {
+      windowOptions.backgroundColor = "#eef6ff";
+      windowOptions.show = false;
+      windowOptions.titleBarStyle = "hidden";
+      windowOptions.titleBarOverlay = {
+        color: "#eef6ff",
+        symbolColor: "#133a6f",
+        height: 36,
+      };
+    }
+
+    const window = new BrowserWindow(windowOptions);
+    window.setMenuBarVisibility(false);
+    window.removeMenu();
+
+    if (!isDesktop) {
+      window.once("ready-to-show", () => window.show());
+    }
 
     allowCameraForLocalApp(window);
     window.on("page-title-updated", (event) => event.preventDefault());

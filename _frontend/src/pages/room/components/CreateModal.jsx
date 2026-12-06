@@ -1,5 +1,5 @@
 import { X, Eye, EyeClosed } from "@boxicons/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { createAsync } from "../../../services/room/roomService.js";
 
@@ -12,6 +12,10 @@ function CreateModal({ onClose, fetchRooms, specialties}) {
     roomName: '',
     floor: '',
   });
+  const roomNameRef = useRef(null);
+  const roomNumberRef = useRef(null);
+  const floorRef = useRef(null);
+  const specialtyIdRef = useRef(null);
 
 	useEffect(()=>{
 		function handleKeyDown(e){
@@ -39,13 +43,31 @@ function CreateModal({ onClose, fetchRooms, specialties}) {
       onClose();
     }
     catch(error){
-      setError(error);
+      const nextError = { ...error };
+      if (!nextError.specialtyId && nextError.message?.toLowerCase().includes("chuyên khoa")) {
+        nextError.specialtyId = nextError.message;
+      }
+      setError(nextError);
+      const fieldRefs = {
+        roomName: roomNameRef,
+        roomNumber: roomNumberRef,
+        floor: floorRef,
+        specialtyId: specialtyIdRef,
+      };
+      const firstInvalidKey = ["roomName", "roomNumber", "floor", "specialtyId"].find(
+        (key) => Boolean(nextError?.[key]),
+      );
       Swal.fire({
           icon: "error",
           title: "Thêm phòng thất bại",
           text: error.message,
           timer: 2000,
           showConfirmButton: true,
+          didClose: () => {
+            if (firstInvalidKey) {
+              fieldRefs[firstInvalidKey]?.current?.focus();
+            }
+          },
         });
     }
     finally{
@@ -93,6 +115,7 @@ function CreateModal({ onClose, fetchRooms, specialties}) {
                 </span>
 
                 <input
+                  ref={roomNameRef}
                   value={request.roomName}
                   onChange={(e) => setRequest(prev => ({ ...prev, roomName: e.target.value }))}
                   className="!p-[0.8rem] flex items-center w-full rounded-[0.5rem] border border-[#d0d5dd] bg-white text-sm text-[#344054]"
@@ -108,6 +131,7 @@ function CreateModal({ onClose, fetchRooms, specialties}) {
                 </span>
 
                 <input
+                  ref={roomNumberRef}
                   value={request.roomNumber ?? ""}
                   onChange={(e)=>setRequest(prev=>({...prev, roomNumber: e.target.value}))}
                   className="!p-[0.8rem] flex items-center w-full rounded-[0.5rem] border border-[#d0d5dd] bg-white text-sm text-[#344054]"
@@ -123,6 +147,7 @@ function CreateModal({ onClose, fetchRooms, specialties}) {
                 </span>
 
                 <input
+                  ref={floorRef}
                   value={request.floor}
                   onChange={(e)=>setRequest(prev=>({...prev, floor: e.target.value}))}
                   className="!p-[0.8rem] flex items-center w-full rounded-[0.5rem] border border-[#d0d5dd] bg-white text-sm text-[#344054]"
@@ -138,6 +163,7 @@ function CreateModal({ onClose, fetchRooms, specialties}) {
                 </span>
 
                 <select
+                  ref={specialtyIdRef}
                   value={request.specialtyId}
                   onChange={(e)=>setRequest(prev=>({...prev, specialtyId: e.target.value}))}
                   className="!p-[0.8rem] flex items-center w-full rounded-[0.5rem] border border-[#d0d5dd] bg-white text-sm text-[#344054]">

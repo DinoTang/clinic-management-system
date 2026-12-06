@@ -1,14 +1,7 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
-import {
-	User,
-	Lock,
-	Eye,
-	ArrowRightStroke,
-	UserPlus,
-	CheckShield,
-} from "@boxicons/react";
+import { User, Lock, Eye, EyeSlash } from "@boxicons/react";
 import Swal from "sweetalert2";
 import { login as loginApi } from "../../../services/auth/authService.js";
 import { USER_STATUS, USER_ROLE } from "../../../enums/index.js";
@@ -119,77 +112,70 @@ function Form() {
 	    setShowPassword(!showPassword);
 	}
 
+	const errorText =
+		error && !error.username && !error.password
+			? error.message || error.error || "Đăng nhập thất bại. Kiểm tra lại tên đăng nhập và mật khẩu."
+			: "";
+
 	return (
-		<>
-		<form
-			onSubmit={handleLogin}
-			className="flex flex-col gap-4 !p-[2rem] lg:!p-[4rem] w-full">
-			<div className="flex flex-col gap-2 ">
-				<p className="text-s font-bold text-blue-500">XIN CHÀO</p>
-				<p className="text-3xl font-bold text-blue-800">Đăng nhập hệ thống</p>
-				<p className="text-s text-gray-500">Sử dụng tài khoản nội bộ để tiếp tục làm việc</p>
-			</div>
-			<div className="flex flex-col gap-4">
-				<div className={`flex flex-col gap-2 text-blue-900 font-bold ${error?.username && "text-red-500"}`}>					<label htmlFor="username">
-						Tên đăng nhập
-					</label>
-					<div className="flex flex-row border border-gray-400 rounded-[1rem] gap-2 !p-4">
-						<User />
-						<input
-							id="username"
-							name="username"
-							type="text"
-							value={username}
-                            onChange={(event) =>
-                                setUsername(event.target.value)
-                            }
-                            placeholder="Nhập tên đăng nhập"
-                            className="w-full appearance-none border-0 focus:outline-none focus:ring-0"/>
-					</div>
-					{error?.username && 
-						(<p className="text-sm text-red-400">{error.username}</p>)
-					}
+		<form onSubmit={handleLogin} className="login-form" noValidate>
+
+			<div className={`login-field${error?.username ? " has-error" : ""}`}>
+				<label htmlFor="username">Tên đăng nhập</label>
+				<div className="login-field__box">
+					<User aria-hidden="true" />
+					<input
+						id="username"
+						name="username"
+						type="text"
+						autoComplete="username"
+						autoFocus
+						value={username}
+						onChange={(event) => setUsername(event.target.value)}
+						placeholder="Ví dụ: letan01"
+					/>
 				</div>
+				{error?.username && <p className="login-field__error">{error.username}</p>}
+			</div>
 
-				<div className={`${error?.password && "text-red-500"} flex flex-col gap-2 text-blue-900 font-bold`}>
-					<label htmlFor="password">
-						Mật khẩu
-					</label>
-					<div className="flex flex-row border border-gray-400 rounded-[1rem] gap-2 !p-4">
-						<Lock />
-						<input
-							id="password"
-							name="password"
-							type={showPassword ? "text" : "password"}
-							value={password}
-                            onChange={(event) =>
-                                setPassword(event.target.value)
-                            }
-							placeholder="Nhập mật khẩu"
-							className="w-full appearance-none border-0 focus:outline-none focus:ring-0"/>
-						<Eye onClick={togglePassword} className="cursor-pointer"/>
-					</div>
-					{error?.password && 
-						(<p className="text-sm text-red-400">{error.password}</p>)
-					}
+			<div className={`login-field${error?.password ? " has-error" : ""}`}>
+				<label htmlFor="password">Mật khẩu</label>
+				<div className="login-field__box">
+					<Lock aria-hidden="true" />
+					<input
+						id="password"
+						name="password"
+						type={showPassword ? "text" : "password"}
+						autoComplete="current-password"
+						value={password}
+						onChange={(event) => setPassword(event.target.value)}
+						placeholder="Nhập mật khẩu"
+					/>
+					<button
+						type="button"
+						className="login-field__toggle"
+						onClick={togglePassword}
+						aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+						aria-pressed={showPassword}
+					>
+						{showPassword ? <EyeSlash /> : <Eye />}
+					</button>
 				</div>
-				<p className="text-blue-500 text-s font-bold text-right ">Quên mật khẩu?</p>
-
+				{error?.password && <p className="login-field__error">{error.password}</p>}
 			</div>
 
-			<div className="flex gap-4 flex-col">
-				<button type="submit" className="flex flex-row gap-2 !p-3 border rounded-[1rem] font-bold bg-blue-500 text-white justify-center">
-					{loading ? "Đang đăng nhập..." : "Đăng nhập"}
-					<ArrowRightStroke />
-				</button>
-			</div>
+			<button type="submit" className="login-form__submit" disabled={loading}>
+				{loading ? "Đang đăng nhập…" : "Đăng nhập"}
+			</button>
 
-			<div className="lg:hidden flex flex-row gap-4 !p-[3rem] text-black items-center justify-center text-sm">
-			    <CheckShield className="w-[1rem] h-[1rem] text-blue-500"/>
-				<p className="text-s">Hệ thống dành cho đội ngũ y tế</p>
-			</div>
+			{errorText && (
+				<p className="login-form__alert" role="alert">{errorText}</p>
+			)}
+
+			<p className="login-form__help">
+				Gặp sự cố đăng nhập? Liên hệ Quản trị viên để được hỗ trợ.
+			</p>
 		</form>
-		</>
-		);
+	);
 }
 export default Form;

@@ -1,0 +1,345 @@
+/* ===== Trang đăng nhập desktop (nhân viên phòng khám) =====
+   Toàn màn hình, không cuộn ở cửa sổ mặc định 1440×900 lẫn nhỏ nhất 900×600,
+   co giãn theo cửa sổ tới toàn màn hình 2K/4K. */
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource/be-vietnam-pro/700.css";
+
+.login {
+  --navy: #133a6f;
+  --navy-deep: #0d2b55;
+  --blue: #2e8bfe;
+  --blue-press: #1f74e0;
+  --ice: #eef6ff;
+  --ink: #0f2747;
+  --mist: #5b6b82;
+  --line: #d5e2f2;
+  --danger: #c4314b;
+
+  /* khoảng đệm hai bên co theo cửa sổ */
+  --gutter: clamp(28px, 4.2vw, 88px);
+  /* bề rộng khối form: căn giữa cột phải, to dần ở màn hình lớn */
+  --form-w: clamp(360px, 28vw, 500px);
+  --field-h: clamp(48px, 6.2vh, 62px);
+
+  display: grid;
+  grid-template-columns: minmax(320px, 42%) 1fr;
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: #fff;
+}
+
+/* ===== Bảng trái: đồng hồ ca làm việc ===== */
+.login-shift {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--gutter);
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(180deg, var(--navy) 0%, var(--navy-deep) 100%);
+}
+
+.login-shift__greeting {
+  margin: 0;
+  font-size: clamp(17px, 1.5vw, 26px);
+  font-weight: 500;
+  color: #b9d6ff;
+}
+
+.login-shift__clock {
+  display: block;
+  margin: 0.04em 0 0 -0.04em;
+  /* theo cả chiều rộng lẫn chiều cao để không bị tràn khi cửa sổ thấp */
+  font-size: clamp(76px, min(10.5vw, 19vh), 260px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.login-shift__date {
+  margin: clamp(10px, 1.4vh, 18px) 0 0;
+  font-size: clamp(16px, 1.35vw, 24px);
+  font-weight: 400;
+  color: #dbe9ff;
+}
+
+.login-shift__note {
+  position: absolute;
+  right: var(--gutter);
+  bottom: clamp(24px, 4.5vh, 56px);
+  left: var(--gutter);
+  max-width: 54ch;
+  margin: 0;
+  padding-top: clamp(14px, 2vh, 22px);
+  border-top: 1px solid rgba(185, 214, 255, 0.22);
+  font-size: clamp(13px, 0.95vw, 16px);
+  line-height: 1.6;
+  color: #a9c3e6;
+}
+
+/* ===== Cột phải: form ===== */
+.login-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  padding: clamp(24px, 4.5vh, 56px) var(--gutter);
+  overflow-y: auto;
+  background: #fff;
+}
+
+.login-panel__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  width: min(100%, var(--form-w));
+  padding: clamp(8px, 2vh, 32px) 0;
+}
+
+/* Logo MediGo lớn, đứng ngay trên form: thứ đầu tiên mắt chạm tới ở cột phải */
+.login-panel__wordmark {
+  display: block;
+  width: clamp(230px, 19vw, 400px);
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto clamp(28px, 6vh, 64px);
+}
+
+.login-form {
+  width: 100%;
+}
+
+.login-form__title {
+  margin: 0;
+  font-size: clamp(28px, 2.3vw, 44px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-align: center;
+}
+
+.login-form__lead {
+  margin: 8px 0 clamp(22px, 3.6vh, 36px);
+  font-size: clamp(15px, 1vw, 18px);
+  line-height: 1.5;
+  color: var(--mist);
+  text-align: center;
+}
+
+.login-field {
+  margin-bottom: clamp(14px, 2.2vh, 20px);
+}
+
+.login-field > label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: clamp(14px, 0.9vw, 16px);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.login-field__box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--field-h);
+  padding: 0 6px 0 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #fbfdff;
+  color: #8a9ab1;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.login-field__box > svg {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+}
+
+.login-field__box:focus-within {
+  border-color: var(--blue);
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(46, 139, 254, 0.16);
+  color: var(--blue);
+}
+
+.login-field__box input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: clamp(15px, 1vw, 18px);
+  color: var(--ink);
+}
+
+.login-field__box input::placeholder {
+  color: #9aa8bb;
+}
+
+.login-field__toggle {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #6f8099;
+  cursor: pointer;
+}
+
+.login-field__toggle:hover {
+  background: var(--ice);
+  color: var(--navy);
+}
+
+.login-field__toggle:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.login-field__toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.login-field.has-error .login-field__box {
+  border-color: var(--danger);
+}
+
+.login-field__error {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.login-form__submit {
+  width: 100%;
+  height: var(--field-h);
+  margin-top: clamp(6px, 1.2vh, 12px);
+  border: 0;
+  border-radius: 12px;
+  background: var(--blue);
+  font: inherit;
+  font-weight: 600;
+  font-size: clamp(15px, 1vw, 18px);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.login-form__submit:hover {
+  background: var(--blue-press);
+}
+
+.login-form__submit:active {
+  transform: translateY(1px);
+}
+
+.login-form__submit:focus-visible {
+  outline: 3px solid rgba(46, 139, 254, 0.45);
+  outline-offset: 3px;
+}
+
+.login-form__submit:disabled {
+  background: #8dbcf7;
+  cursor: progress;
+}
+
+.login-form__alert {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fdecef;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #8f1f33;
+}
+
+.login-form__help {
+  margin: clamp(18px, 3vh, 28px) 0 0;
+  font-size: clamp(13px, 0.85vw, 15px);
+  line-height: 1.6;
+  text-align: center;
+  color: var(--mist);
+}
+
+/* ===== Cửa sổ thấp (ví dụ 900×600): siết khoảng cách dọc ===== */
+@media (max-height: 680px) {
+  .login-shift__note {
+    display: none;
+  }
+
+  .login-panel__body {
+    padding: 0;
+  }
+
+  .login-panel__wordmark {
+    width: 220px;
+    margin-bottom: 22px;
+    margin-inline: auto;
+  }
+}
+
+/* ===== Cửa sổ hẹp (trình duyệt thu nhỏ, tablet dọc): xếp chồng ===== */
+@media (max-width: 820px) {
+  .login {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .login-shift {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: end;
+    column-gap: 20px;
+    padding: 24px var(--gutter);
+  }
+
+  .login-shift__greeting,
+  .login-shift__date {
+    grid-column: 2;
+  }
+
+  .login-shift__greeting {
+    grid-row: 1;
+  }
+
+  .login-shift__clock {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+    font-size: 64px;
+  }
+
+  .login-shift__date {
+    grid-row: 2;
+    margin: 0;
+  }
+
+  .login-shift__note {
+    display: none;
+  }
+
+  .login {
+    --form-w: 440px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-field__box,
+  .login-form__submit {
+    transition: none;
+  }
+}

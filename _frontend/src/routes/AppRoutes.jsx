@@ -1,5 +1,6 @@
 import { Routes, Route } from "react-router-dom";
-import { lazy } from "react";
+import { lazy, useEffect } from "react";
+import { hideAppSplash } from "../mobile/appSplash.js";
 import LoginPage from "../pages/login/Login.jsx";
 import AdminPage from "../pages/admin/Admin.jsx";
 import AccountPage from "../pages/account/Account";
@@ -31,6 +32,10 @@ const DesktopApp = lazy(() =>
 );
 
 function AppRoutes() {
+    useEffect(() => {
+        hideAppSplash();
+    }, []);
+
     return (
         <Routes>
             <Route path="/" element={<LoginPage />} />
