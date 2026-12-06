@@ -1,7 +1,7 @@
 import { X } from "@boxicons/react";
 import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
-import { createAsync } from "../../../services/serviceCatalog/serviceCatalogService.js";
+import { createAsync } from "../../../services/serviceCatalog/ServiceCatalogService.js";
 
 function CreateModal({specialties, onClose, fetchServices }) {
   const [loading, setLoading] = useState(false);

@@ -42,3 +42,7 @@ _frontend/dist/
 _frontend/build/
 _frontend/release/
 _frontend/release-mobile/
+.vercel
+_frontend/.vercel
+.env.local
+_frontend/.env.local

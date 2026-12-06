@@ -16,6 +16,7 @@
     "electron:dev": "concurrently -k \"vite --host localhost\" \"wait-on http://localhost:5173 && electron .\"",
     "electron:dev:mobile": "concurrently -k \"vite --host localhost\" \"wait-on http://localhost:5173 && electron electron/main-mobile.cjs\"",
     "build": "vite build",
+    "build:mobile:web": "vite build --mode mobile-web",
     "electron:build": "npm run build && electron-builder --publish never",
     "electron:build:mobile": "npm run build && electron-builder --config electron-builder.mobile.json --publish never",
     "electron:build:all": "npm run electron:build && npm run electron:build:mobile",

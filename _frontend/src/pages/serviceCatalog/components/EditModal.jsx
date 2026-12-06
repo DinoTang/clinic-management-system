@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { X } from "@boxicons/react";
 import Swal from "sweetalert2";
-import { updateProfile } from "../../../services/serviceCatalog/serviceCatalogService";
+import { updateProfile } from "../../../services/serviceCatalog/ServiceCatalogService.js";
 
 function EditModal({specialties, service, onClose, fetchServices }) {
   const [request, setRequest] = useState({

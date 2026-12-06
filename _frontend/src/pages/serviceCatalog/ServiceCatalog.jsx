@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import DataWelcome from "./components/DataWelcome";
 import DataToolbar from "./components/DataToolbar";
 import DataTable from "./components/DataTable";
-import { getAllPaginate } from "../../services/serviceCatalog/serviceCatalogService.js";
+import { getAllPaginate } from "../../services/serviceCatalog/ServiceCatalogService.js";
 import { getAll as getAllSpecialties } from "../../services/specialty/specialtyService.js"; // Đổi lại đường dẫn import cho khớp dự án
 import Paginate from "../../layouts/components/Paginate.jsx";
 

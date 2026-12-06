@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { X } from "@boxicons/react";
 import Swal from "sweetalert2";
-import { softDeleteById, restoreById } from "../../../services/serviceCatalog/serviceCatalogService";
+import { softDeleteById, restoreById } from "../../../services/serviceCatalog/ServiceCatalogService.js";
 import { SERVICE_CATALOG_STATUS } from "../../../enums/index.js";
 
 function LockedModal({ service, onClose, fetchServices }) {
