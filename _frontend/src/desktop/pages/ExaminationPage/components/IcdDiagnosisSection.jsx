@@ -36,7 +36,7 @@ export default function IcdDiagnosisSection({
               gap: "6px",
             }}
           >
-            Chẩn đoán (Chuẩn ICD-10) <span className="exam-required">*</span>
+            Chẩn đoán <span className="exam-required">*</span>
           </label>
           {doctorSpecialtyName && (
             <span className="exam-icd-dept-badge">
@@ -69,7 +69,7 @@ export default function IcdDiagnosisSection({
           {/* Dòng 1: Chọn mã ICD-10 bệnh chính */}
           <div>
             <label className="exam-field-sublabel">
-              Mã bệnh chính (ICD-10 chính){" "}
+              Mã bệnh chính{" "}
               <span className="exam-required">*</span>:
             </label>
             <select
@@ -97,7 +97,7 @@ export default function IcdDiagnosisSection({
             {/* Cột trái: Bệnh kèm theo */}
             <div className="exam-icd-col">
               <label className="exam-field-sublabel">
-                Bệnh kèm theo (ICD-10 phụ):
+                Bệnh kèm theo:
               </label>
               <select
                 className="form-control exam-icd-select-secondary"

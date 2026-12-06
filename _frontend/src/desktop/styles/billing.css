@@ -283,7 +283,7 @@
 
 .checkout-invoice-tag b {
   font-size: 14px;
-  display: block;
+  display: inline;
 }
 
 /* Bảng chi tiết mục thu */

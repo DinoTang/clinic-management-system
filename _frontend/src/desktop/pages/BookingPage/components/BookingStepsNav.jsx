@@ -1,8 +1,15 @@
-import React from "react";
-
 export default function BookingStepsNav({ step }) {
+  const clampedStep = Math.min(Math.max(Number(step) || 1, 1), 4);
+  const progressPercent = ((clampedStep - 1) / 3) * 100;
+
   return (
     <div className="steps-nav">
+      <div className="steps-nav-track" aria-hidden="true">
+        <div
+          className="steps-nav-progress"
+          style={{ width: `${progressPercent}%` }}
+        />
+      </div>
       <div
         className={`step-item ${step === 1 ? "active" : step > 1 ? "done" : ""}`}
       >

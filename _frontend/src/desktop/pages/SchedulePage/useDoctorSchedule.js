@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useEffect, useState, useMemo } from "react";
+import Swal from "sweetalert2";
 import { getCollectionData } from "../../../utils/apiResponse.js";
 import {
   SCHEDULE_API,
@@ -197,7 +198,13 @@ export function useDoctorSchedule() {
     }
 
     if (failedMessages.length === 0) {
-      alert(`Đã tạo thành công ${createdIds.length} ca trực!`);
+      Swal.fire({
+        icon: "success",
+        title: "Tạo lịch trực thành công",
+        text: `Đã tạo thành công ${createdIds.length} ca trực!`,
+        timer: 2000,
+        showConfirmButton: true,
+      });
       setFormData(getInitialScheduleForm());
       setAvailableRooms([]);
       setErrors({});
@@ -213,11 +220,20 @@ export function useDoctorSchedule() {
           (id) => !createdIds.includes(id),
         ),
       }));
-      alert(
-        `Đã tạo ${createdIds.length} ca thành công, nhưng có ${failedMessages.length} ca bị lỗi:\n- ${failedMessages.join("\n- ")}`,
-      );
+      Swal.fire({
+        icon: "warning",
+        title: "Tạo lịch trực hoàn tất một phần",
+        text: `Đã tạo ${createdIds.length} ca thành công, nhưng có ${failedMessages.length} ca bị lỗi: ${failedMessages.join("; ")}`,
+        showConfirmButton: true,
+      });
     } else {
-      alert(`Không thể tạo lịch trực:\n- ${failedMessages.join("\n- ")}`);
+      Swal.fire({
+        icon: "error",
+        title: "Không thể tạo lịch trực",
+        text: failedMessages.join("; "),
+        timer: 2500,
+        showConfirmButton: true,
+      });
     }
   };
 
@@ -315,25 +331,58 @@ export function useDoctorSchedule() {
     axios
       .put(`${SCHEDULE_API}/${editingScheduleId}`, payload)
       .then(() => {
-        alert(`Cập nhật lịch ${editingScheduleId} thành công!`);
+        Swal.fire({
+          icon: "success",
+          title: "Cập nhật thành công",
+          text: `Đã cập nhật lịch ${editingScheduleId}.`,
+          timer: 2000,
+          showConfirmButton: true,
+        });
         setIsEditModalOpen(false);
         fetchSchedules();
       })
       .catch((err) => {
         console.error(err);
-        alert(err.response?.data?.message || "Lỗi cập nhật lịch trực!");
+        Swal.fire({
+          icon: "error",
+          title: "Cập nhật thất bại",
+          text: err.response?.data?.message || "Lỗi cập nhật lịch trực!",
+          timer: 2000,
+          showConfirmButton: true,
+        });
       });
   };
 
-  const handleDeleteSchedule = (id) => {
-    if (window.confirm(`Xác nhận xóa lịch trực ${id}?`)) {
+  const handleDeleteSchedule = async (id) => {
+    const result = await Swal.fire({
+      icon: "warning",
+      title: "Xác nhận xóa lịch trực",
+      text: `Bạn có chắc chắn muốn xóa lịch trực ${id}?`,
+      showCancelButton: true,
+      confirmButtonText: "Xóa",
+      cancelButtonText: "Hủy",
+    });
+    if (result.isConfirmed) {
       axios
         .delete(`${SCHEDULE_API}/${id}`)
         .then(() => {
-          alert("Xóa thành công!");
+          Swal.fire({
+            icon: "success",
+            title: "Xóa thành công",
+            timer: 2000,
+            showConfirmButton: true,
+          });
           fetchSchedules();
         })
-        .catch(() => alert("Lỗi xóa lịch trực!"));
+        .catch(() =>
+          Swal.fire({
+            icon: "error",
+            title: "Xóa thất bại",
+            text: "Lỗi xóa lịch trực!",
+            timer: 2000,
+            showConfirmButton: true,
+          }),
+        );
     }
   };
 

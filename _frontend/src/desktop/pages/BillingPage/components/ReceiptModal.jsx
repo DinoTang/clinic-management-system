@@ -131,6 +131,28 @@ export default function ReceiptModal({
                   : "Tiền mặt"}
               </b>
             </div>
+            {!isVnpayMethod(receiptInvoice.paymentMethod) &&
+              receiptInvoice.amountGiven != null && (
+                <>
+                  <div className="receipt-total-row" style={{ marginTop: "4px" }}>
+                    <span>Tiền khách đưa:</span>
+                    <b>{formatVnd(receiptInvoice.amountGiven)}</b>
+                  </div>
+                  <div className="receipt-total-row" style={{ marginTop: "4px" }}>
+                    <span>Tiền thừa trả khách:</span>
+                    <b style={{ color: "#0f766e" }}>
+                      {formatVnd(
+                        receiptInvoice.changeAmount ??
+                          Math.max(
+                            0,
+                            Number(receiptInvoice.amountGiven) -
+                              Number(receiptInvoice.total || 0),
+                          ),
+                      )}
+                    </b>
+                  </div>
+                </>
+              )}
           </div>
 
           {receiptInvoice.patientMeta?.followUp?.summary && (

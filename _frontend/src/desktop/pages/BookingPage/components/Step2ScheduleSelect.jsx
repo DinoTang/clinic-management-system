@@ -102,10 +102,10 @@ export default function Step2ScheduleSelect({
                           {isEnded ? "Đã kết thúc" : "Đã qua giờ"}
                         </span>
                       ) : isFull ? (
-                        <span className="slot-badge slot-full">Hết slot</span>
+                        <span className="slot-badge slot-full">Hết lượt</span>
                       ) : (
                         <span className="slot-badge slot-available">
-                          Còn {remaining}/{maxSlots} slot
+                          Còn {remaining}/{maxSlots} lượt
                         </span>
                       )}
                     </div>
@@ -126,14 +126,14 @@ export default function Step2ScheduleSelect({
 
       <div className="button-row">
         <button className="btn-secondary" onClick={onBack}>
-          ⬅ Quay lại
+          Quay lại
         </button>
         <button
           className="btn-primary"
           disabled={!bookingData.selectedSchedule}
           onClick={onNext}
         >
-          Tiếp tục: Điền thông tin BN ➔
+          Tiếp tục
         </button>
       </div>
     </div>

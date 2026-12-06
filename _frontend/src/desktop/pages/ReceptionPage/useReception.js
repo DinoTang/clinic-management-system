@@ -345,19 +345,29 @@ export function useReception() {
   const handleSubmitReception = (e) => {
     e.preventDefault();
 
+    const warn = (title, text) =>
+      Swal.fire({
+        icon: "warning",
+        title,
+        text,
+        timer: 2000,
+        showConfirmButton: true,
+      });
+
     const activeStaffId = loggedInStaffId || formData.employeeId;
     if (!activeStaffId) {
-      return alert(
+      return warn(
+        "Thiếu thông tin nhân viên",
         "Không xác định được mã nhân viên đang đăng nhập! Vui lòng đăng nhập lại tài khoản nhân viên tiếp đón.",
       );
     }
-    if (!formData.receptionType) return alert("Vui lòng chọn Loại tiếp đón!");
-    if (!formData.patientId) return alert("Chưa có mã bệnh nhân!");
+    if (!formData.receptionType) return warn("Thiếu thông tin", "Vui lòng chọn Loại tiếp đón!");
+    if (!formData.patientId) return warn("Thiếu thông tin", "Chưa có mã bệnh nhân!");
     if (formData.receptionType === "TrucTiep" && !formData.patientName.trim()) {
-      return alert("Vui lòng nhập Họ tên bệnh nhân mới!");
+      return warn("Thiếu thông tin", "Vui lòng nhập Họ tên bệnh nhân mới!");
     }
-    if (!formData.roomId) return alert("Vui lòng chọn Phòng khám!");
-    if (!formData.doctorId) return alert("Vui lòng chọn Bác sĩ khám!");
+    if (!formData.roomId) return warn("Thiếu thông tin", "Vui lòng chọn Phòng khám!");
+    if (!formData.doctorId) return warn("Thiếu thông tin", "Vui lòng chọn Bác sĩ khám!");
 
     // Chặn nếu bác sĩ không có lịch trực trong ngày tiếp nhận
     if (!isDoctorOnDuty(formData.doctorId)) {
@@ -391,9 +401,13 @@ export function useReception() {
       .then((res) => {
         setCreatedSlip(res.data);
         fetchTodayQueue();
-        alert(
-          `Tiếp nhận thành công bệnh nhân: ${formData.patientName || formData.patientId}! STT: ${res.data.queueNumber}`,
-        );
+        Swal.fire({
+          icon: "success",
+          title: "Tiếp nhận thành công",
+          text: `Bệnh nhân: ${formData.patientName || formData.patientId} — STT: ${res.data.queueNumber}`,
+          timer: 2200,
+          showConfirmButton: true,
+        });
         handleResetForm();
       })
       .catch((err) => {
@@ -405,7 +419,8 @@ export function useReception() {
           icon: "error",
           title: "Không thể tiếp đón",
           text: msg,
-          confirmButtonColor: "#dc2626",
+          timer: 2000,
+          showConfirmButton: true,
         });
       });
   };

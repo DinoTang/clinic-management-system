@@ -516,6 +516,8 @@ export function useBilling() {
         ...selectedInvoice,
         ...updatedInvoice,
         patientMeta,
+        amountGiven: paymentMethod === "CASH" ? numGiven : totalAmount,
+        changeAmount: paymentMethod === "CASH" ? changeAmount : 0,
       });
     } catch (err) {
       Swal.fire({

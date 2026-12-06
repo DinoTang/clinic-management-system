@@ -135,7 +135,7 @@
 .exam-content {
   flex: 1;
   display: grid;
-  grid-template-columns: 310px minmax(0, 1fr) 390px;
+  grid-template-columns: 370px minmax(0, 1fr) 380px;
   gap: 18px;
   min-height: 0;
 }
@@ -197,14 +197,16 @@
 
 .exam-status-tabs {
   display: flex;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 5px;
 }
 
 .exam-status-tab {
-  flex: 1;
-  padding: 6px 4px;
+  flex: 1 0 auto;
+  padding: 6px 7px;
   font-size: 11.5px;
   font-weight: 700;
+  white-space: nowrap;
   border: 1px solid #cfe2f3;
   background: #f8fafc;
   color: #64748b;

@@ -26,8 +26,10 @@ export default function CheckoutPatientBanner({ selectedInvoice, patientMeta }) 
         )}
       </div>
       <div className="checkout-invoice-tag">
-        Hóa đơn: <b>{selectedInvoice.id}</b>
-        Bệnh án: {selectedInvoice.medicalRecordId}
+        <div>
+          Hóa đơn: <b>{selectedInvoice.id}</b>
+        </div>
+        <div>Bệnh án: {selectedInvoice.medicalRecordId}</div>
       </div>
     </div>
   );

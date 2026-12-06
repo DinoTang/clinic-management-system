@@ -81,7 +81,6 @@ export default function QueueSidebar({
                 </div>
                 <div className="exam-queue-item-meta">
                   <span>{item.patientId}</span>
-                  <span>{item.roomId}</span>
                   {item.deferredAt && item.queueStatus === "ChoKham" && (
                     <span
                       className="exam-defer-tag"

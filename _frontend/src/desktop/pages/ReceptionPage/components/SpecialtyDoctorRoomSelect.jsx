@@ -67,11 +67,11 @@ export default function SpecialtyDoctorRoomSelect({
                 return String(docSpec) === String(selectedSpecialtyId);
               })
               .map((d) => {
-                const onDuty = isDoctorOnDuty(d.id);
+                const displayName =
+                  d.user?.fullName || d.fullName || d.name || "Bác sĩ";
                 return (
                   <option key={d.id} value={d.id}>
-                    {d.user?.fullName || d.fullName || d.name || "Bác sĩ"} ({d.id}){" "}
-                    {onDuty ? "✓ [Có lịch trực]" : "✗ [Không có lịch trực]"}
+                    {displayName}
                   </option>
                 );
               })}

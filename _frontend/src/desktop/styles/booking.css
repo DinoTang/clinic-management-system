@@ -38,21 +38,29 @@
 
 /* Thanh tiến trình các bước (Steps indicator) */
 .steps-nav {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-bottom: 30px;
   position: relative;
 }
 
-.steps-nav::before {
-  content: "";
+.steps-nav-track {
   position: absolute;
-  top: 18px;
-  left: 30px;
-  right: 30px;
-  height: 2px;
+  top: 17px;
+  left: 12.5%;
+  right: 12.5%;
+  height: 3px;
   background-color: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
   z-index: 1;
+}
+
+.steps-nav-progress {
+  height: 100%;
+  background: linear-gradient(90deg, #2e7d32, #22c55e);
+  border-radius: 999px;
+  transition: width 0.42s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .step-item {
@@ -62,8 +70,8 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  background: #ffffff;
-  padding: 0 8px;
+  background: transparent;
+  padding: 0 4px;
 }
 
 .step-number {

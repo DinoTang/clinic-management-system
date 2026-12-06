@@ -42,8 +42,8 @@ function PatientBookingPage({ patientProfile = null, isMobile = false }) {
       <div className="booking-card">
         {/* Header */}
         <div className="booking-header">
-          <h1>ĐĂNG KÝ KHÁM BỆNH TRỰC TUYẾN</h1>
-          <p>Hệ thống Đặt lịch & Tiếp nhận khám bệnh thông minh</p>
+          <h1>{isMobile ? "ĐĂNG KÝ KHÁM BỆNH" : "ĐĂNG KÝ KHÁM BỆNH TRỰC TUYẾN"}</h1>
+          {!isMobile && <p>Hệ thống Đặt lịch & Tiếp nhận khám bệnh thông minh</p>}
         </div>
 
         {/* Thanh tiến trình 4 bước */}

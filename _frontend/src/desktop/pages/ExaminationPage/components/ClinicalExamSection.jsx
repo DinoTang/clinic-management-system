@@ -16,7 +16,10 @@ export default function ClinicalExamSection({
             alignItems: "center",
           }}
         >
-          <label htmlFor="ex-symptoms" style={{ margin: 0 }}>
+          <label
+            htmlFor="ex-symptoms"
+            style={{ margin: 0, fontWeight: 700, fontSize: "13px", color: "#0f172a" }}
+          >
             Triệu chứng <span className="exam-required">*</span>
           </label>
           {selected?.initialSymptoms && !exam.symptoms && (

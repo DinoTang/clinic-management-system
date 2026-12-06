@@ -30,7 +30,14 @@ export default function InvoiceBreakdownTable({
                 <tr key={row.id || idx}>
                   <td>{idx + 1}</td>
                   <td>
-                    <b>{row.itemName}</b>
+                    <b>
+                      {row.itemName
+                        ? row.itemName.replace(
+                            /^(Công khám)\s+(?:Thạc sĩ Bác sĩ|Tiến sĩ Bác sĩ|Bác sĩ chuyên khoa [I12]+|Bác sĩ)\s+(?=(?:ThS|TS|BS|PGS|GS)\.)/i,
+                            "$1 ",
+                          )
+                        : row.itemName}
+                    </b>
                     {row.note && (
                       <div style={{ fontSize: "11px", color: "#64748b" }}>
                         {row.note}

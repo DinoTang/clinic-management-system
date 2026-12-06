@@ -9,8 +9,6 @@ export default function InvoiceListSidebar({
   quickLoading,
   filterTab,
   setFilterTab,
-  unpaidCount,
-  invoicesCount,
   searchTerm,
   setSearchTerm,
   onRefresh,
@@ -106,10 +104,7 @@ export default function InvoiceListSidebar({
           className={`billing-tab-btn ${filterTab === "unpaid" ? "active" : ""}`}
           onClick={() => setFilterTab("unpaid")}
         >
-          Chờ thanh toán{" "}
-          {filterTab === "unpaid" && unpaidCount > 0 && (
-            <span className="badge-count">{unpaidCount}</span>
-          )}
+          Chờ thanh toán
         </button>
         <button
           type="button"
@@ -123,7 +118,7 @@ export default function InvoiceListSidebar({
           className={`billing-tab-btn ${filterTab === "all" ? "active" : ""}`}
           onClick={() => setFilterTab("all")}
         >
-          Tất cả ({invoicesCount})
+          Tất cả
         </button>
       </div>
 

@@ -28,61 +28,37 @@ export default function Step3PatientInfo({
           />
         </div>
 
-        <div className="form-row">
-          <div>
-            <label className="input-label">Số Điện Thoại Liên Hệ *</label>
-            <input
-              type="tel"
-              className="form-control"
-              placeholder="Ví dụ: 0912345678"
-              value={bookingData.phoneNumber}
-              onChange={(e) =>
-                setBookingData({
-                  ...bookingData,
-                  phoneNumber: e.target.value,
-                })
-              }
-            />
-          </div>
-          <div>
-            <label className="input-label">Mã Bệnh Nhân (Nếu có)</label>
-            <input
-              type="text"
-              className="form-control"
-              value={bookingData.patientId}
-              onChange={(e) =>
-                setBookingData({
-                  ...bookingData,
-                  patientId: e.target.value,
-                })
-              }
-            />
-          </div>
+        <div>
+          <label className="input-label">Số Điện Thoại Liên Hệ *</label>
+          <input
+            type="tel"
+            className="form-control"
+            placeholder="Ví dụ: 0912345678"
+            value={bookingData.phoneNumber}
+            onChange={(e) =>
+              setBookingData({
+                ...bookingData,
+                phoneNumber: e.target.value,
+              })
+            }
+          />
         </div>
 
         <div>
+          <label className="input-label" style={{ marginBottom: "4px" }}>
+            Triệu Chứng / Lý Do Khám
+          </label>
           <div
             style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "6px",
+              fontSize: "12px",
+              color: "#0284c7",
+              fontWeight: 500,
+              marginBottom: "8px",
             }}
           >
-            <label className="input-label" style={{ marginBottom: 0 }}>
-              Triệu Chứng / Lý Do Khám
-            </label>
-            <span
-              style={{
-                fontSize: "12px",
-                color: "#0284c7",
-                fontWeight: 500,
-              }}
-            >
-              {bookingData.specialtyId
-                ? "Gợi ý triệu chứng theo khoa:"
-                : "Gợi ý triệu chứng phổ biến:"}
-            </span>
+            {bookingData.specialtyId
+              ? "Gợi ý triệu chứng theo khoa:"
+              : "Gợi ý triệu chứng phổ biến:"}
           </div>
 
           {suggestedSymptoms && suggestedSymptoms.length > 0 && (
@@ -137,14 +113,14 @@ export default function Step3PatientInfo({
 
       <div className="button-row">
         <button className="btn-secondary" onClick={onBack}>
-          ⬅ Quay lại
+          Quay lại
         </button>
         <button
           className="btn-primary"
           onClick={onConfirm}
           disabled={loading}
         >
-          {loading ? "Đang gửi đăng ký..." : "Xác Nhận Đặt Lịch ➔"}
+          {loading ? "Đang gửi đăng ký..." : "Xác Nhận Đặt Lịch"}
         </button>
       </div>
     </div>

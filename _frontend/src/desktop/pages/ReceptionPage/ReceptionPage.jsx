@@ -112,7 +112,7 @@ function ReceptionPage() {
                   value="HenTruoc"
                   disabled={formData.receptionType !== "HenTruoc"}
                 >
-                  Hẹn Trước (Website - Tự động nhận diện)
+                  Hẹn Trước
                 </option>
               </select>
             </div>

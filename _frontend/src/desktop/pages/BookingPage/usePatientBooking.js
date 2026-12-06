@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Swal from "sweetalert2";
 import { downloadTicketPdf } from "../../../utils/appointmentTicketPdf.js";
 import { getCollectionData } from "../../../utils/apiResponse.js";
 import { getLocalDateString } from "../../../utils/date.js";
@@ -128,10 +129,26 @@ export function usePatientBooking(patientProfile = null) {
 
   // Xác nhận đặt lịch và gọi API lưu vào CSDL
   const handleConfirmBooking = () => {
-    if (!bookingData.patientName.trim())
-      return alert("Vui lòng nhập họ và tên!");
-    if (!bookingData.phoneNumber.trim())
-      return alert("Vui lòng nhập số điện thoại!");
+    if (!bookingData.patientName.trim()) {
+      Swal.fire({
+        icon: "warning",
+        title: "Thiếu thông tin",
+        text: "Vui lòng nhập họ và tên!",
+        timer: 2000,
+        showConfirmButton: true,
+      });
+      return;
+    }
+    if (!bookingData.phoneNumber.trim()) {
+      Swal.fire({
+        icon: "warning",
+        title: "Thiếu thông tin",
+        text: "Vui lòng nhập số điện thoại!",
+        timer: 2000,
+        showConfirmButton: true,
+      });
+      return;
+    }
 
     const { selectedSchedule, patientId, doctorId, examinationDate, reason } =
       bookingData;
@@ -154,10 +171,46 @@ export function usePatientBooking(patientProfile = null) {
         setBookingSuccessResult(res.data);
         setStep(4); // Sang bước hoàn tất
         setLoading(false);
+
+        const matchedDoc = doctors.find((d) => String(d.id) === String(doctorId));
+        const matchedSpec = specialties.find(
+          (s) => String(s.id) === String(bookingData.specialtyId),
+        );
+        const roomCode = selectedSchedule?.roomId || selectedSchedule?.room?.id || "";
+        const roomDisplay = selectedSchedule?.room?.roomName
+          ? `${roomCode} - ${selectedSchedule.room.roomName}`
+          : roomCode;
+        window.dispatchEvent(
+          new CustomEvent("medigo:gmail-preview", {
+            detail: {
+              appointmentId: res.data?.id || "",
+              toEmail: patientProfile?.email || "",
+              patientName:
+                bookingData.patientName || patientProfile?.fullName || "Bệnh nhân",
+              doctorName:
+                matchedDoc?.user?.fullName ||
+                matchedDoc?.fullName ||
+                matchedDoc?.name ||
+                "Bác sĩ",
+              specialtyName:
+                matchedSpec?.specialtyName || matchedSpec?.name || "",
+              roomDisplay,
+              appointmentDate: examinationDate,
+              appointmentTime: String(selectedSchedule?.startTime || "").slice(0, 5),
+              reason: reason || "Khám bệnh theo yêu cầu",
+            },
+          }),
+        );
       })
       .catch((err) => {
         console.error(err);
-        alert(err.response?.data?.message || "Lỗi khi đặt lịch khám!");
+        Swal.fire({
+          icon: "error",
+          title: "Đặt lịch thất bại",
+          text: err.response?.data?.message || "Lỗi khi đặt lịch khám!",
+          timer: 2000,
+          showConfirmButton: true,
+        });
         setBookingData((prev) => ({ ...prev, selectedSchedule: null }));
         fetchAvailableSchedules(doctorId, examinationDate);
         setStep(2);
@@ -177,7 +230,13 @@ export function usePatientBooking(patientProfile = null) {
       );
     } catch (err) {
       console.error("Lỗi tạo file PDF phiếu hẹn:", err);
-      alert("Không tạo được file PDF phiếu hẹn: " + (err?.message || err));
+      Swal.fire({
+        icon: "error",
+        title: "Không tạo được PDF",
+        text: "Không tạo được file PDF phiếu hẹn: " + (err?.message || err),
+        timer: 2000,
+        showConfirmButton: true,
+      });
     } finally {
       setExportingPdf(false);
     }

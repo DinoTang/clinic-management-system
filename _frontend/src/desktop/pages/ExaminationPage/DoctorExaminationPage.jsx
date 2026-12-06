@@ -154,11 +154,7 @@ function DoctorExaminationPage() {
               >
                 <span style={{ fontWeight: 700, color: "#1e40af" }}>Bác sĩ:</span>
                 <span>
-                  {doctorName
-                    ? `${doctorId ? doctorName + " (" + doctorId + ")" : doctorName}`
-                    : doctorId
-                      ? `Bác sĩ (${doctorId})`
-                      : "Đang tải thông tin..."}
+                  {doctorName || "Đang tải thông tin..."}
                 </span>
               </div>
             ) : (
@@ -173,7 +169,6 @@ function DoctorExaminationPage() {
                 <option value="">-- Chọn bác sĩ --</option>
                 {doctors.map((doc) => (
                   <option key={doc.id} value={doc.id}>
-                    {doc.id} -{" "}
                     {doc.user?.fullName || doc.fullName || doc.name || "Bác sĩ"}
                   </option>
                 ))}

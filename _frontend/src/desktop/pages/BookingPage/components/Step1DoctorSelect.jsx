@@ -47,8 +47,7 @@ export default function Step1DoctorSelect({
                 {doc.fullName ||
                   doc.name ||
                   (doc.user && doc.user.fullName) ||
-                  "Bác sĩ"}{" "}
-                ({doc.id})
+                  "Bác sĩ"}
               </option>
             ))}
           </select>
@@ -61,7 +60,7 @@ export default function Step1DoctorSelect({
           disabled={!bookingData.doctorId}
           onClick={onNext}
         >
-          Tiếp tục: Chọn ngày & ca trực ➔
+          Tiếp tục
         </button>
       </div>
     </div>
