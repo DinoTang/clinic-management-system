@@ -5,6 +5,7 @@ import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 import { USER_STATUS, USER_ROLE, isPatientRole } from "../../enums/index.js";
 import { normalizeRole } from "../../desktop/roles.js";
+import { hideAppSplash } from "../../mobile/appSplash.js";
 
 function GoogleCallback() {
 	const { login: loginContext } = useAuth();
@@ -12,6 +13,9 @@ function GoogleCallback() {
 	const [errorMessage, setErrorMessage] = useState("");
 
 	const handleGoogleLogin = async () => {
+		// Bệnh nhân đăng nhập thành công sẽ tải lại trang → màn chờ Gobi giữ nguyên tới trang chủ.
+		// Mọi kết quả khác (lỗi, tài khoản khóa, nhân viên) thì gỡ màn chờ để thấy thông báo.
+		let redirecting = false;
 		try {
 			const data = await loginGoogle();
 
@@ -70,7 +74,10 @@ function GoogleCallback() {
 					JSON.stringify(session),
 				);
 				localStorage.removeItem("clinic-patient-session");
-				window.location.replace("/mobile");
+				redirecting = true;
+				window.location.replace(
+					import.meta.env.VITE_APP_MODE === "mobile" ? "/" : "/mobile",
+				);
 				return;
 			}
 
@@ -113,6 +120,8 @@ function GoogleCallback() {
 				timer: 4000,
 				showConfirmButton: true,
 			});
+		} finally {
+			if (!redirecting) hideAppSplash();
 		}
 	};
 

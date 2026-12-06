@@ -1,5 +1,5 @@
-import axios from "axios";
-import { apiUrl, isAndroidApp } from "../../config/serverConfig";
+import { isAndroidApp } from "../../config/serverConfig";
+import { exchangeGoogleIdToken, resolveWebClientId } from "./googleAuthShared";
 
 /**
  * Đăng nhập Google native cho app Android (MediGo).
@@ -11,26 +11,9 @@ import { apiUrl, isAndroidApp } from "../../config/serverConfig";
  *      (Credential Manager) và trả về ID Token.
  *   2. App gửi ID Token tới POST /api/auth/google-mobile.
  *   3. Backend xác minh token với Google rồi trả JWT như đăng nhập thường.
- *
- * Web Client ID lấy từ VITE_GOOGLE_WEB_CLIENT_ID (nếu có khi build), nếu
- * không thì hỏi backend qua GET /api/auth/google-mobile/config, nên chỉ cần
- * cấu hình client-id một chỗ trong application.properties.
  */
 
 let initializedFor = null;
-
-async function resolveWebClientId() {
-  const fromEnv = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID;
-  if (fromEnv) return fromEnv;
-
-  const { data } = await axios.get(apiUrl("/api/auth/google-mobile/config"));
-  if (!data?.webClientId) {
-    throw new Error(
-      "Backend chưa cấu hình Google client-id (spring.security.oauth2.client.registration.google.client-id).",
-    );
-  }
-  return data.webClientId;
-}
 
 async function getPlugin() {
   // Nạp động để bản web/desktop không phải tải plugin.
@@ -68,8 +51,7 @@ export async function signInWithGoogleNative() {
     throw new Error("Google không trả về ID Token. Kiểm tra cấu hình OAuth Client trên Google Cloud.");
   }
 
-  const { data } = await axios.post(apiUrl("/api/auth/google-mobile"), { idToken });
-  return data;
+  return exchangeGoogleIdToken(idToken);
 }
 
 /** Đăng xuất khỏi Google trên máy để lần sau được chọn lại tài khoản. */
@@ -98,8 +80,8 @@ export function describeGoogleError(error) {
   if (error?.response?.status === 401) {
     return raw || "Backend không chấp nhận Google ID Token.";
   }
-  if (!error?.response && error?.isAxiosError) {
-    return "Không kết nối được máy chủ. Kiểm tra Địa chỉ máy chủ.";
+  if (error?.code === "ERR_NETWORK") {
+    return "Không kết nối được tới máy chủ backend.";
   }
-  return raw || "Đăng nhập Google thất bại.";
+  return raw || "Không thể đăng nhập bằng Google. Vui lòng thử lại.";
 }
