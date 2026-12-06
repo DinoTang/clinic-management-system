@@ -2,8 +2,18 @@
   padding-top: 24px;
 }
 
+.workspace-page:has(.mobile-booking-host) {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 100%;
+  padding-top: clamp(32px, 12%, 84px);
+  padding-bottom: 24px;
+}
+
 .mobile-booking-host {
   width: 100%;
+  margin: 0;
 }
 
 .mobile-booking-host .booking-wrapper {
@@ -13,17 +23,30 @@
 }
 
 .mobile-booking-host .booking-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   max-width: none;
-  padding: 20px 16px;
-  border-radius: 16px;
+  padding: 24px 18px;
+  border-radius: 18px;
   box-shadow: 0 5px 20px rgba(186, 215, 233, 0.3);
 }
 
+.mobile-booking-host .booking-header {
+  margin-bottom: 0;
+}
+
 .mobile-booking-host .booking-header h1 {
+  margin: 0;
   font-size: 21px;
 }
 
+.mobile-booking-host .steps-nav {
+  margin-bottom: 4px;
+}
+
 .mobile-booking-host .step-item {
+  gap: 8px;
   padding-right: 3px;
   padding-left: 3px;
 }
@@ -31,6 +54,16 @@
 .mobile-booking-host .step-label {
   font-size: 11px;
   text-align: center;
+}
+
+.mobile-booking-host .button-row {
+  margin-top: 22px;
+}
+
+.mobile-booking-host input,
+.mobile-booking-host select,
+.mobile-booking-host textarea {
+  font-size: 16px;
 }
 
 .booking-profile-error {
@@ -763,7 +796,7 @@
   color: #254764;
   background: #fff;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 450;
 }
 
@@ -1150,9 +1183,45 @@
   background: #e8f4ff;
 }
 
-.profile-summary-card > div {
+.profile-summary-card > div,
+.profile-summary-info {
   display: grid;
+  min-width: 0;
+  flex: 1;
   gap: 5px;
+}
+
+.profile-summary-info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-edit-button {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+  border: 1px solid #cbe2fb;
+  border-radius: 16px;
+  color: #1d75d8;
+  background: #eef6ff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+
+.profile-edit-button:hover {
+  background: #e1effe;
+}
+
+.profile-edit-button:active {
+  transform: scale(0.97);
 }
 
 .profile-summary-card strong {

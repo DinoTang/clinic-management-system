@@ -31,6 +31,9 @@
 .assistant-bubble__hint,
 .qr-modal {
   font-family: var(--mg-font);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .app-shell button,
@@ -41,6 +44,17 @@
 .auth-page input,
 .auth-page select {
   font-family: inherit;
+}
+
+.app-shell input,
+.app-shell select,
+.app-shell textarea,
+.auth-page input,
+.auth-page select,
+.assistant-panel input,
+.assistant-panel textarea {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .app-shell {
@@ -598,7 +612,8 @@
 .app-shell .workspace-field select:focus,
 .app-shell .workspace-field textarea:focus {
   border-color: var(--mg-blue);
-  outline: 3px solid #2e8bfe33;
+  outline: none;
+  box-shadow: 0 0 0 3px #2e8bfe2e;
 }
 
 .app-shell .assistant-entry-card {
@@ -615,9 +630,185 @@
 
 .auth-wordmark {
   display: block;
-  width: min(62%, 240px);
+  width: min(62%, 220px);
   height: auto;
-  margin: 8px auto 26px;
+  aspect-ratio: 1713 / 352;
+  object-fit: contain;
+  margin: 8px auto 40px;
+}
+
+.is-registering .auth-wordmark {
+  margin-bottom: 22px;
+}
+
+html.is-electron-desktop .auth-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 52px 24px 24px;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(160, 212, 255, 0.45), transparent 46%),
+    radial-gradient(circle at 85% 82%, rgba(159, 232, 219, 0.38), transparent 48%),
+    linear-gradient(145deg, #e7f2fe 0%, #f4f9ff 52%, #e6f3fc 100%);
+}
+
+.auth-desktop-shell {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  width: min(100%, 880px);
+  min-height: 540px;
+  overflow: hidden;
+  border: 1px solid rgba(19, 58, 111, 0.08);
+  border-radius: 26px;
+  background: #ffffff;
+  box-shadow:
+    0 24px 60px rgba(18, 59, 98, 0.14),
+    0 4px 16px rgba(18, 59, 98, 0.06);
+}
+
+.auth-desktop-brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 36px 32px;
+  color: #ffffff;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.18), transparent 42%),
+    linear-gradient(150deg, #124889 0%, #1f6feb 58%, #3495f5 100%);
+}
+
+.auth-desktop-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.auth-desktop-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: #ffffff;
+  padding: 3px;
+  box-shadow: 0 8px 20px rgba(10, 32, 68, 0.24);
+}
+
+.auth-desktop-brand-title {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.auth-desktop-brand-title span {
+  color: #bfe0ff;
+}
+
+.auth-desktop-pill {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.auth-desktop-brand h1 {
+  margin: 0 0 10px;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.auth-desktop-subtitle {
+  margin: 0 0 22px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.auth-desktop-features {
+  display: grid;
+  gap: 11px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.auth-desktop-features li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.auth-desktop-features li::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #9be7ff;
+  box-shadow: 0 0 0 3px rgba(155, 231, 255, 0.25);
+}
+
+.auth-desktop-hotline {
+  margin: 24px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+html.is-electron-desktop .auth-content {
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  padding: 34px 36px 28px;
+  border: 0;
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+html.is-electron-desktop .auth-footer {
+  display: none;
+}
+
+.auth-desktop-form-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.auth-desktop-form-wordmark {
+  display: block;
+  width: 148px;
+  height: auto;
+  aspect-ratio: 1713 / 352;
+  object-fit: contain;
+  margin-bottom: 10px;
+}
+
+.auth-desktop-form-head h2 {
+  margin: 0 0 6px;
+  color: var(--mg-navy);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.auth-desktop-form-head p {
+  margin: 0;
+  color: var(--mg-ink-soft);
+  font-size: 13.5px;
+  line-height: 1.45;
 }
 
 .auth-page .auth-heading h1 {
@@ -679,10 +870,17 @@
 }
 
 /* ---------- Bàn phím & chuyển động ---------- */
-.app-shell :focus-visible,
-.auth-page :focus-visible {
+.app-shell :focus-visible:not(input):not(select):not(textarea),
+.auth-page :focus-visible:not(input):not(select):not(textarea) {
   outline: 3px solid #2e8bfe80;
   outline-offset: 2px;
+}
+
+.auth-page .auth-field input:focus,
+.auth-page .auth-field input:focus-visible,
+.auth-page .auth-field select:focus,
+.auth-page .auth-field select:focus-visible {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

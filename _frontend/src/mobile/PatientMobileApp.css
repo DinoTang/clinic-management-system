@@ -17,6 +17,11 @@ button {
   color: #123b62;
 }
 
+html.is-electron-desktop .app-shell,
+html.is-electron-desktop .auth-page {
+  padding-top: 36px;
+}
+
 .app-header {
   z-index: 5;
   display: flex;
@@ -106,7 +111,7 @@ button {
   margin: 0 auto;
   overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior-y: contain;
+  overscroll-behavior-y: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
@@ -526,6 +531,8 @@ button {
   min-height: 76px;
   flex: 0 0 auto;
   justify-content: center;
+  touch-action: none;
+  overscroll-behavior: none;
   padding: 7px max(8px, env(safe-area-inset-right))
     calc(7px + env(safe-area-inset-bottom))
     max(8px, env(safe-area-inset-left));

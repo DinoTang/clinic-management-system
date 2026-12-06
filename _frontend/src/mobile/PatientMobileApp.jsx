@@ -1,11 +1,17 @@
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import Swal from "sweetalert2";
-import { getAppointments } from "./services/patientApi";
+import {
+  clearPatientCache,
+  getAppointments,
+  getMedicalRecords,
+  getProfile,
+} from "./services/patientApi";
 import { signOutGoogleNative } from "./services/nativeGoogleAuth";
 import { isAndroidApp } from "../config/serverConfig";
 import "./PatientMobileApp.css";
 import "./PatientWorkspace.css";
+import { hideAppSplash, showAppSplash } from "./appSplash";
 import AssistantBubble from "./components/AssistantBubble";
 import Avatar from "./components/Avatar";
 import AuthPage from "./screens/AuthPage";
@@ -37,9 +43,12 @@ function Icon({ name, size = 24, filled = false }) {
     ),
     user: (
       <>
-        <circle cx="12" cy="8" r="4" />
-        <path d="M4 21v-2a8 8 0 0 1 16 0v2z" />
+        <circle cx="12" cy="7.5" r="3.5" />
+        <path d="M5 20v-1.5A4.5 4.5 0 0 1 9.5 14h5A4.5 4.5 0 0 1 19 18.5V20" />
       </>
+    ),
+    edit: (
+      <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
     ),
     bell: (
       <>
@@ -206,6 +215,8 @@ function App() {
       phone: profile?.phone || current.phone,
       email: profile?.email || current.email,
     }));
+    // Đăng nhập xong (mật khẩu hoặc Google) → hiện màn chờ Gobi; trang chủ tự gỡ khi tải xong lịch khám.
+    showAppSplash();
     setCurrentPage("home");
   };
 
@@ -259,11 +270,17 @@ function App() {
     };
   }, []);
 
+  // Trang chủ tự gỡ màn chờ khi tải xong lịch khám; các trang khác (đăng nhập, hồ sơ...) gỡ ngay khi đã dựng xong.
+  useEffect(() => {
+    if (currentPage !== "home") hideAppSplash();
+  }, [currentPage]);
+
   const confirmLogout = () => {
     localStorage.removeItem("clinic-patient-session");
     sessionStorage.removeItem("clinic-patient-session");
     sessionStorage.removeItem("clinic-staff-session");
     delete axios.defaults.headers.common.Authorization;
+    clearPatientCache();
     signOutGoogleNative();
     setShowLogoutConfirmation(false);
     setAssistantOpen(false);
@@ -412,6 +429,8 @@ function App() {
         .catch(() => {});
     };
 
+    getProfile(patientId).catch(() => {});
+    getMedicalRecords(patientId).catch(() => {});
     checkQueueChanges();
     const interval = setInterval(checkQueueChanges, 4000);
 
@@ -545,7 +564,7 @@ function App() {
                 onClick={() => setShowLogoutConfirmation(false)}
                 type="button"
               >
-                Ở lại
+                Hủy
               </button>
               <button
                 className="logout-confirm-button"

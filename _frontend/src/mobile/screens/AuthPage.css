@@ -28,6 +28,7 @@
   min-height: 100%;
   flex-direction: column;
   justify-content: center;
+  justify-content: safe center;
   margin: 0 auto;
 }
 
@@ -144,7 +145,7 @@
   color: #244c70;
   background: transparent;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .auth-field input::placeholder,
@@ -310,10 +311,37 @@
   margin-bottom: 14px;
 }
 
-.auth-google-login button {
+.auth-google-login {
+  margin-bottom: 14px;
+}
+
+.auth-google-wrapper {
+  position: relative;
   width: 100%;
 }
 
+.auth-google-gis-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 28px;
+  opacity: 0.001;
+  pointer-events: none;
+}
+
+.auth-google-gis-overlay.is-ready {
+  pointer-events: auto;
+}
+
+.auth-google-gis-overlay > div,
+.auth-google-gis-overlay iframe {
+  transform: scaleY(1.38);
+}
+
+.auth-google-button,
 .auth-register-button {
   display: flex;
   width: 100%;
@@ -330,6 +358,13 @@
   font-size: 16px;
   font-weight: 650;
   transition: transform 150ms ease;
+}
+
+.auth-google-icon {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  object-fit: contain;
 }
 
 .auth-switch-copy {
@@ -387,7 +422,7 @@
 }
 
 @media (max-height: 760px) {
-  .auth-content {
+  .is-registering .auth-content {
     justify-content: flex-start;
   }
 

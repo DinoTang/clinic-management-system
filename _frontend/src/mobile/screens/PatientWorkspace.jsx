@@ -5,6 +5,9 @@ import {
   cancelAppointment,
   errorMessage,
   getAppointments,
+  getCachedAppointments,
+  getCachedMedicalRecords,
+  getCachedProfile,
   getMedicalRecords,
   getProfile,
   updateProfile,
@@ -145,7 +148,7 @@ function PageHeading({ title, description, Icon, icon, action }) {
       </span>
       <div className="workspace-heading-copy">
         <h1>{title}</h1>
-        <p>{description}</p>
+        {description && <p>{description}</p>}
       </div>
       {action}
     </div>
@@ -281,12 +284,36 @@ function AppointmentCard({ appointment, onCancel, Icon, isHistory = false }) {
   );
 }
 
+function mapAppointments(data) {
+  if (!Array.isArray(data)) return [];
+  return data.map((appointment) => ({
+    id: appointment.id,
+    status: appointment.status,
+    date: appointment.date,
+    time: hhmm(appointment.time),
+    endTime: hhmm(appointment.endTime),
+    specialty: appointment.specialtyName || "Chuyên khoa khám",
+    doctor: appointment.doctorName || "BS. Chưa cập nhật",
+    room: appointment.roomName,
+    reason: appointment.reason,
+    doctorId: appointment.doctorId,
+    queueNumber: appointment.queueNumber,
+    queueStatus: appointment.queueStatus,
+  }));
+}
+
 function AppointmentPage({ appointments, onNavigate, setAppointments, Icon, showToast, patientId }) {
   const [filter, setFilter] = useState("upcoming");
   const [cancelTarget, setCancelTarget] = useState(null);
-  const [loading, setLoading] = useState(!!patientId);
+  const cachedRaw = patientId ? getCachedAppointments(patientId) : null;
+  const [loading, setLoading] = useState(
+    () => !!patientId && appointments.length === 0 && !cachedRaw,
+  );
   const [loadError, setLoadError] = useState("");
   const today = todayString();
+
+  const effectiveAppointments =
+    appointments.length > 0 ? appointments : cachedRaw ? mapAppointments(cachedRaw) : appointments;
 
   useEffect(() => {
     if (!patientId) {
@@ -298,29 +325,16 @@ function AppointmentPage({ appointments, onNavigate, setAppointments, Icon, show
       getAppointments(patientId)
         .then((data) => {
           if (cancelled) return;
-          setAppointments(
-            data.map((appointment) => ({
-              id: appointment.id,
-              status: appointment.status,
-              date: appointment.date,
-              time: hhmm(appointment.time),
-              endTime: hhmm(appointment.endTime),
-              specialty: appointment.specialtyName || "Chuyên khoa khám",
-              doctor: appointment.doctorName || "BS. Chưa cập nhật",
-              room: appointment.roomName,
-              reason: appointment.reason,
-              doctorId: appointment.doctorId,
-              queueNumber: appointment.queueNumber,
-              queueStatus: appointment.queueStatus,
-            })),
-          );
+          setAppointments(mapAppointments(data));
           setLoadError("");
           setLoading(false);
         })
         .catch((error) => {
           if (cancelled) return;
-          setAppointments([]);
-          setLoadError(errorMessage(error, "Không thể tải danh sách lịch hẹn."));
+          if (!getCachedAppointments(patientId) && appointments.length === 0) {
+            setAppointments([]);
+            setLoadError(errorMessage(error, "Không thể tải danh sách lịch hẹn."));
+          }
           setLoading(false);
         });
     };
@@ -334,7 +348,7 @@ function AppointmentPage({ appointments, onNavigate, setAppointments, Icon, show
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [patientId]);
 
-  const filteredAppointments = appointments.filter((appointment) => {
+  const filteredAppointments = effectiveAppointments.filter((appointment) => {
     const isTerminal = isTerminalStatus(appointment.status, appointment.queueStatus);
     return filter === "upcoming"
       ? !isTerminal && appointment.date >= today
@@ -363,7 +377,6 @@ function AppointmentPage({ appointments, onNavigate, setAppointments, Icon, show
     <>
       <PageHeading
         title="Lịch khám"
-        description="Theo dõi và quản lý các lịch hẹn của bạn."
         Icon={Icon}
         icon="calendar"
         action={
@@ -373,7 +386,7 @@ function AppointmentPage({ appointments, onNavigate, setAppointments, Icon, show
             type="button"
             aria-label="Đặt lịch mới"
           >
-            <Icon name="plus" size={22} />
+            <span className="home-book__plus" aria-hidden="true" />
           </button>
         }
       />
@@ -432,7 +445,7 @@ function AppointmentPage({ appointments, onNavigate, setAppointments, Icon, show
       )}
       {filter === "upcoming" && (
         <button className="workspace-primary-button full-width-button" onClick={() => onNavigate("booking")} type="button">
-          <Icon name="plus" size={20} /> Đặt lịch khám mới
+          <span className="home-book__plus" aria-hidden="true" /> Đặt lịch khám mới
         </button>
       )}
       {cancelTarget && (
@@ -600,7 +613,7 @@ function DemoBookingPage({ onNavigate, setAppointments, Icon, showToast, profile
           </div>
           <div className="workspace-note">Danh sách bác sĩ trong bản demo chưa được lấy từ lịch làm việc thực tế của phòng khám.</div>
           <button className="workspace-primary-button full-width-button" onClick={() => setStep(2)} type="button">
-            Tiếp tục: Chọn ngày & ca khám <Icon name="chevron" size={19} />
+            Tiếp tục
           </button>
         </div>
       )}
@@ -650,8 +663,8 @@ function DemoBookingPage({ onNavigate, setAppointments, Icon, showToast, profile
           </div>
           <div className="workspace-note">Các ca và số lượng tiếp nhận chỉ để minh họa; cần kiểm tra lịch trống thực tế khi kết nối Backend.</div>
           <div className="booking-wizard-actions">
-            <button className="workspace-secondary-button" onClick={() => setStep(1)} type="button"><Icon name="back" size={18} /> Quay lại</button>
-            <button className="workspace-primary-button" disabled={!form.selectedSchedule} onClick={() => setStep(3)} type="button">Tiếp tục <Icon name="chevron" size={18} /></button>
+            <button className="workspace-secondary-button" onClick={() => setStep(1)} type="button">Quay lại</button>
+            <button className="workspace-primary-button" disabled={!form.selectedSchedule} onClick={() => setStep(3)} type="button">Tiếp tục</button>
           </div>
         </div>
       )}
@@ -686,8 +699,8 @@ function DemoBookingPage({ onNavigate, setAppointments, Icon, showToast, profile
           </label>
           <div className="workspace-note">Thông tin này hiện chỉ dùng để tạo phiếu hẹn mẫu trong giao diện.</div>
           <div className="booking-wizard-actions">
-            <button className="workspace-secondary-button" onClick={() => setStep(2)} type="button"><Icon name="back" size={18} /> Quay lại</button>
-            <button className="workspace-primary-button" type="submit">Xem phiếu hẹn <Icon name="chevron" size={18} /></button>
+            <button className="workspace-secondary-button" onClick={() => setStep(2)} type="button">Quay lại</button>
+            <button className="workspace-primary-button" type="submit">Xem phiếu hẹn</button>
           </div>
         </form>
       )}
@@ -724,8 +737,12 @@ function DemoBookingPage({ onNavigate, setAppointments, Icon, showToast, profile
 function RecordsPage({ Icon, onNavigate, initialTab = "visits", patientId }) {
   const [tab, setTab] = useState(initialTab);
   const [expandedId, setExpandedId] = useState(null);
-  const [records, setRecords] = useState([]);
-  const [loading, setLoading] = useState(!!patientId);
+  const [records, setRecords] = useState(() =>
+    patientId ? getCachedMedicalRecords(patientId) || [] : [],
+  );
+  const [loading, setLoading] = useState(
+    () => !!patientId && !getCachedMedicalRecords(patientId),
+  );
   const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
@@ -743,8 +760,10 @@ function RecordsPage({ Icon, onNavigate, initialTab = "visits", patientId }) {
       })
       .catch((error) => {
         if (cancelled) return;
-        setRecords([]);
-        setLoadError(errorMessage(error, "Không thể tải hồ sơ khám."));
+        if (!getCachedMedicalRecords(patientId)) {
+          setRecords([]);
+          setLoadError(errorMessage(error, "Không thể tải hồ sơ khám."));
+        }
         setLoading(false);
       });
     return () => {
@@ -760,7 +779,6 @@ function RecordsPage({ Icon, onNavigate, initialTab = "visits", patientId }) {
     <>
       <PageHeading
         title="Hồ sơ sức khỏe"
-        description="Xem lại thông tin các lần khám của bạn."
         Icon={Icon}
         icon="records"
       />
@@ -904,10 +922,30 @@ function RecordsPage({ Icon, onNavigate, initialTab = "visits", patientId }) {
   );
 }
 
+function buildProfileDraft(baseProfile, data) {
+  return {
+    ...baseProfile,
+    ...data,
+    patientId: data.patientId || baseProfile.patientId,
+    fullName: data.fullName || baseProfile.fullName || "",
+    birthDate: data.birthDate || "",
+    gender: data.gender || "Nam",
+    phone: data.phone || "",
+    email: data.email || "",
+    address: data.address || "",
+    medicalHistory: data.medicalHistory || "",
+  };
+}
+
 function ProfilePage({ profile, setProfile, onLogout, Icon, showToast }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(profile);
-  const [loading, setLoading] = useState(!!profile?.patientId);
+  const [draft, setDraft] = useState(() => {
+    const cached = profile?.patientId ? getCachedProfile(profile.patientId) : null;
+    return cached ? buildProfileDraft(profile, cached) : profile;
+  });
+  const [loading, setLoading] = useState(
+    () => !!profile?.patientId && !getCachedProfile(profile.patientId),
+  );
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState("");
 
@@ -922,24 +960,15 @@ function ProfilePage({ profile, setProfile, onLogout, Icon, showToast }) {
     getProfile(profile.patientId)
       .then((data) => {
         if (cancelled) return;
-        setDraft({
-          ...profile,
-          ...data,
-          patientId: data.patientId || profile.patientId,
-          fullName: data.fullName || profile.fullName || "",
-          birthDate: data.birthDate || "",
-          gender: data.gender || "Nam",
-          phone: data.phone || "",
-          email: data.email || "",
-          address: data.address || "",
-          medicalHistory: data.medicalHistory || "",
-        });
+        setDraft(buildProfileDraft(profile, data));
         setLoadError("");
         setLoading(false);
       })
       .catch((error) => {
         if (cancelled) return;
-        setLoadError(errorMessage(error, "Không thể tải hồ sơ cá nhân."));
+        if (!getCachedProfile(profile.patientId)) {
+          setLoadError(errorMessage(error, "Không thể tải hồ sơ cá nhân."));
+        }
         setLoading(false);
       });
     return () => {
@@ -1002,18 +1031,15 @@ function ProfilePage({ profile, setProfile, onLogout, Icon, showToast }) {
     <>
       <PageHeading
         title="Thông tin cá nhân"
-        description="Thông tin giúp phòng khám hỗ trợ bạn tốt hơn."
         Icon={Icon}
         icon="user"
-        action={!editing && (
-          <button className="workspace-icon-action" onClick={() => { setDraft(profile); setEditing(true); }} type="button" aria-label="Chỉnh sửa hồ sơ">
-            <Icon name="user" size={21} />
-          </button>
-        )}
       />
       <div className="profile-summary-card">
-        <span className="profile-summary-avatar"><Icon name="user" size={27} /></span>
-        <div><strong>{profile.fullName || "Bệnh nhân"}</strong><small>Hồ sơ bệnh nhân</small></div>
+        <span className="profile-summary-avatar"><Icon name="user" size={26} /></span>
+        <div className="profile-summary-info">
+          <strong>{profile.fullName || "Bệnh nhân"}</strong>
+          <small>Hồ sơ bệnh nhân</small>
+        </div>
       </div>
       {loading && <p className="workspace-note">Đang tải hồ sơ...</p>}
       {!loading && loadError && <p className="workspace-note" role="alert">{loadError}</p>}
@@ -1030,16 +1056,26 @@ function ProfilePage({ profile, setProfile, onLogout, Icon, showToast }) {
           <button className="workspace-link-button" onClick={() => setEditing(false)} type="button">Hủy chỉnh sửa</button>
         </form>
       ) : (
-        <div className="profile-detail-list">
-          {[
-            ["Ngày sinh", formatDate(profile.birthDate)],
-            ["Giới tính", profile.gender || "Chưa cập nhật"],
-            ["Số điện thoại", profile.phone || "Chưa cập nhật"],
-            ["Email", profile.email || "Chưa cập nhật"],
-            ["Địa chỉ", profile.address || "Chưa cập nhật"],
-            ["Tiền sử bệnh", profile.medicalHistory || "Chưa cập nhật"],
-          ].map(([label, value]) => <div className="profile-detail-row" key={label}><span>{label}</span><strong>{value}</strong></div>)}
-        </div>
+        <>
+          <div className="profile-detail-list">
+            {[
+              ["Ngày sinh", formatDate(profile.birthDate)],
+              ["Giới tính", profile.gender || "Chưa cập nhật"],
+              ["Số điện thoại", profile.phone || "Chưa cập nhật"],
+              ["Email", profile.email || "Chưa cập nhật"],
+              ["Địa chỉ", profile.address || "Chưa cập nhật"],
+              ["Tiền sử bệnh", profile.medicalHistory || "Chưa cập nhật"],
+            ].map(([label, value]) => <div className="profile-detail-row" key={label}><span>{label}</span><strong>{value}</strong></div>)}
+          </div>
+          <button
+            className="profile-edit-button"
+            onClick={() => { setDraft(profile); setEditing(true); }}
+            type="button"
+          >
+            <Icon name="edit" size={18} />
+            <span>Chỉnh sửa thông tin</span>
+          </button>
+        </>
       )}
       <button className="patient-logout-button" onClick={onLogout} type="button"><Icon name="logout" size={19} /> Đăng xuất</button>
     </>

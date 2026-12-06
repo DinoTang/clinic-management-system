@@ -15,8 +15,6 @@ import "../theme.css";
 
 const initialRegistration = {
   fullName: "",
-  birthDate: "",
-  gender: "",
   phone: "",
   email: "",
   password: "",
@@ -28,8 +26,8 @@ function AuthIcon({ name, size = 22 }) {
     back: <path d="m15 18-6-6 6-6" />,
     user: (
       <>
-        <circle cx="12" cy="8" r="4" />
-        <path d="M4 21v-2a8 8 0 0 1 16 0v2z" />
+        <circle cx="12" cy="7.5" r="3.5" />
+        <path d="M5 20v-1.5A4.5 4.5 0 0 1 9.5 14h5A4.5 4.5 0 0 1 19 18.5V20" />
       </>
     ),
     calendar: (
@@ -140,6 +138,15 @@ function AuthPage({ onLoginSuccess }) {
     return false;
   };
 
+  const handleGoogleLoginPayload = (data) => {
+    const role = data?.user?.role;
+    if (!isPatientRole(role) || !data.token || !data.patientId) {
+      setMessage("Tài khoản Google này không phải tài khoản bệnh nhân.");
+      return;
+    }
+    completeLogin(data);
+  };
+
   const handleNativeGoogleLogin = async () => {
     setMessage("");
     setLoginCredentialsInvalid(false);
@@ -148,18 +155,30 @@ function AuthPage({ onLoginSuccess }) {
     setIsGoogleSubmitting(true);
     try {
       const data = await signInWithGoogleNative();
-      const role = data?.user?.role;
-      if (!isPatientRole(role) || !data.token || !data.patientId) {
-        setMessage("Tài khoản Google này không phải tài khoản bệnh nhân.");
-        return;
-      }
-      completeLogin(data);
+      handleGoogleLoginPayload(data);
     } catch (error) {
       const text = describeGoogleError(error);
       if (text) setMessage(text);
     } finally {
       setIsGoogleSubmitting(false);
     }
+  };
+
+  const handleWebGoogleStart = () => {
+    setMessage("");
+    setLoginCredentialsInvalid(false);
+    setIsGoogleSubmitting(true);
+  };
+
+  const handleWebGoogleSuccess = (data) => {
+    setIsGoogleSubmitting(false);
+    handleGoogleLoginPayload(data);
+  };
+
+  const handleWebGoogleError = (error) => {
+    setIsGoogleSubmitting(false);
+    const text = describeGoogleError(error);
+    if (text) setMessage(text);
   };
 
   const isRegistering = mode === "register";
@@ -192,8 +211,6 @@ function AuthPage({ onLoginSuccess }) {
       if (isRegistering) {
         await axios.post("/api/auth/patient/register", {
           fullName: registration.fullName,
-          birthDate: registration.birthDate,
-          gender: registration.gender,
           phone: registration.phone,
           email: registration.email,
           password: registration.password,
@@ -324,32 +341,52 @@ function AuthPage({ onLoginSuccess }) {
       ),
     });
 
-  return (
-    <main className={`auth-page${isRegistering ? " is-registering" : ""}`}>
-      <div className="auth-content">
-        {nativeApp && <ServerSettings onSaved={() => setMessage("")} />}
+  const isElectronDesktop =
+    typeof document !== "undefined" &&
+    document.documentElement.classList.contains("is-electron-desktop");
 
-        {isRegistering && (
-          <button
-            aria-label="Quay lại đăng nhập"
-            className="auth-back"
-            onClick={() => switchMode("login")}
-            type="button"
-          >
-            <AuthIcon name="back" size={25} />
-          </button>
-        )}
+  const authContent = (
+    <div className="auth-content">
+      {nativeApp && <ServerSettings onSaved={() => setMessage("")} />}
 
-        <img alt="MediGo" className="auth-wordmark" src={wordmark} />
+      {isRegistering && (
+        <button
+          aria-label="Quay lại đăng nhập"
+          className="auth-back"
+          onClick={() => switchMode("login")}
+          type="button"
+        >
+          <AuthIcon name="back" size={25} />
+        </button>
+      )}
 
-        <header className="auth-heading">
-          <h1>{isRegistering ? "Tạo tài khoản mới" : "Chào mừng bạn!"}</h1>
+      {isElectronDesktop ? (
+        <div className="auth-desktop-form-head">
+          <img
+            alt="MediGo"
+            className="auth-desktop-form-wordmark"
+            decoding="sync"
+            height="352"
+            src={wordmark}
+            width="1713"
+          />
+          <h2>{isRegistering ? "Tạo tài khoản mới" : "Đăng nhập"}</h2>
           <p>
             {isRegistering
-              ? "Vui lòng điền thông tin để đăng ký tài khoản và sử dụng dịch vụ khám chữa bệnh"
-              : "Đăng nhập để tiếp tục sử dụng dịch vụ khám chữa bệnh"}
+              ? "Điền thông tin để sử dụng MediGo trên máy tính."
+              : "Đăng nhập để đặt lịch khám và theo dõi hồ sơ sức khỏe."}
           </p>
-        </header>
+        </div>
+      ) : (
+        <img
+          alt="MediGo"
+          className="auth-wordmark"
+          decoding="sync"
+          height="352"
+          src={wordmark}
+          width="1713"
+        />
+      )}
 
         <form className="auth-form" onSubmit={handleSubmit}>
           {isRegistering ? (
@@ -365,36 +402,6 @@ function AuthPage({ onLoginSuccess }) {
                 minLength: 5,
                 maxLength: 50,
               })}
-              {renderField({
-                name: "birthDate",
-                placeholder: "Ngày sinh",
-                type: "date",
-                icon: "calendar",
-                autoComplete: "bday",
-                value: registration.birthDate,
-                onChange: updateRegistration("birthDate"),
-                required: true,
-              })}
-              <label className="auth-field">
-                <span className="auth-field-icon">
-                  <AuthIcon name="gender" />
-                </span>
-                <select
-                  autoComplete="sex"
-                  name="gender"
-                  value={registration.gender}
-                  onChange={updateRegistration("gender")}
-                  required
-                >
-                  <option value="" disabled>
-                    Giới tính
-                  </option>
-                  <option value="female">Nữ</option>
-                  <option value="male">Nam</option>
-                  <option value="other">Khác</option>
-                </select>
-                <span className="auth-select-chevron" />
-              </label>
               {renderField({
                 name: "phone",
                 placeholder: "Số điện thoại",
@@ -499,7 +506,6 @@ function AuthPage({ onLoginSuccess }) {
                   ? "Đăng ký"
                   : "Đăng nhập"}
             </span>
-            <AuthIcon name="arrow" size={25} />
           </button>
         </form>
 
@@ -513,16 +519,23 @@ function AuthPage({ onLoginSuccess }) {
           <div className="auth-google-login">
             {useNativeGoogle ? (
               <button
-                className="flex flex-row items-center gap-2 !p-3 border rounded-[1rem] font-bold justify-center cursor-pointer"
+                className="auth-google-button"
                 disabled={isGoogleSubmitting}
                 onClick={handleNativeGoogleLogin}
                 type="button"
               >
-                <img src={IconGG} alt="" className="w-[2rem] h-[2rem]" />
-                {isGoogleSubmitting ? "Đang đăng nhập..." : "Đăng nhập với Google"}
+                <img src={IconGG} alt="" className="auth-google-icon" />
+                <span>
+                  {isGoogleSubmitting ? "Đang đăng nhập..." : "Đăng nhập với Google"}
+                </span>
               </button>
             ) : (
-              <ButtonLoginGoogle />
+              <ButtonLoginGoogle
+                disabled={isGoogleSubmitting}
+                onStart={handleWebGoogleStart}
+                onSuccess={handleWebGoogleSuccess}
+                onError={handleWebGoogleError}
+              />
             )}
           </div>
         )}
@@ -553,7 +566,43 @@ function AuthPage({ onLoginSuccess }) {
             Hotline <strong>1900xxxx</strong>
           </p>
         </footer>
-      </div>
+    </div>
+  );
+
+  return (
+    <main className={`auth-page${isRegistering ? " is-registering" : ""}`}>
+      {isElectronDesktop ? (
+        <div className="auth-desktop-shell">
+          <aside className="auth-desktop-brand">
+            <div className="auth-desktop-brand-top">
+              <div className="auth-desktop-logo-row">
+                <img alt="" className="auth-desktop-icon" src="./medigo-icon.png" />
+                <div>
+                  <div className="auth-desktop-brand-title">
+                    Medi<span>Go</span>
+                  </div>
+                  <span className="auth-desktop-pill">Desktop App</span>
+                </div>
+              </div>
+              <h1>Cổng Bệnh Nhân trên máy tính</h1>
+              <p className="auth-desktop-subtitle">
+                Chủ động đặt lịch khám, theo dõi lượt gọi khám trực tiếp và tra cứu hồ sơ y tế mọi lúc.
+              </p>
+              <ul className="auth-desktop-features">
+                <li>Đặt lịch theo bác sĩ &amp; khung giờ trống</li>
+                <li>Nhận thông báo số thứ tự theo thời gian thực</li>
+                <li>Lưu trữ đơn thuốc, kết quả khám &amp; hóa đơn</li>
+              </ul>
+            </div>
+            <p className="auth-desktop-hotline">
+              Hotline hỗ trợ: <strong>1900xxxx</strong>
+            </p>
+          </aside>
+          {authContent}
+        </div>
+      ) : (
+        authContent
+      )}
     </main>
   );
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import Avatar from "../components/Avatar";
-import { getAppointments } from "../services/patientApi";
+import { hideAppSplash } from "../appSplash";
+import { getAppointments, getCachedAppointments } from "../services/patientApi";
 
 const terminalStatuses = [
   "DaKham",
@@ -48,9 +49,30 @@ function hhmm(value) {
   return value ? String(value).slice(0, 5) : "";
 }
 
+function selectNextAppointment(data) {
+  if (!Array.isArray(data)) return null;
+  const now = new Date();
+  const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+  const upcoming = data
+    .filter(
+      (appointment) =>
+        !terminalStatuses.includes(appointment.status) &&
+        !["DaKham", "HoanTat", "QuaHan"].includes(appointment.queueStatus) &&
+        appointment.date >= today,
+    )
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return upcoming[0] || null;
+}
+
 function PatientHomeScreen({ onNavigate, Icon, doctorGender = "MALE", patientId }) {
-  const [nextAppointment, setNextAppointment] = useState(null);
-  const [loading, setLoading] = useState(!!patientId);
+  const [nextAppointment, setNextAppointment] = useState(() =>
+    patientId ? selectNextAppointment(getCachedAppointments(patientId)) : null,
+  );
+  const [loading, setLoading] = useState(
+    () => !!patientId && !getCachedAppointments(patientId),
+  );
   const [showQr, setShowQr] = useState(false);
 
   useEffect(() => {
@@ -64,19 +86,7 @@ function PatientHomeScreen({ onNavigate, Icon, doctorGender = "MALE", patientId 
       getAppointments(patientId)
         .then((data) => {
           if (cancelled) return;
-          const now = new Date();
-          const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
-            .toISOString()
-            .slice(0, 10);
-          const upcoming = data
-            .filter(
-              (appointment) =>
-                !terminalStatuses.includes(appointment.status) &&
-                !["DaKham", "HoanTat", "QuaHan"].includes(appointment.queueStatus) &&
-                appointment.date >= today,
-            )
-            .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-          const next = upcoming[0] || null;
+          const next = selectNextAppointment(data);
           setNextAppointment(next);
           if (
             next &&
@@ -91,7 +101,9 @@ function PatientHomeScreen({ onNavigate, Icon, doctorGender = "MALE", patientId 
         })
         .catch(() => {
           if (cancelled) return;
-          setNextAppointment(null);
+          if (!getCachedAppointments(patientId)) {
+            setNextAppointment(null);
+          }
           setLoading(false);
         });
     };
@@ -104,6 +116,11 @@ function PatientHomeScreen({ onNavigate, Icon, doctorGender = "MALE", patientId 
       clearInterval(interval);
     };
   }, [patientId]);
+
+  // Lịch khám đầu tiên đã có (từ cache hoặc máy chủ) → gỡ màn chờ Gobi.
+  useEffect(() => {
+    if (!loading) hideAppSplash();
+  }, [loading]);
 
   const doneStatuses = ["HoanTat", "COMPLETED", "Hoàn tất", "EXAMINED", "Đã khám"];
   const arrivedStatuses = ["DaDen", "ARRIVED", "Đã đến"];
@@ -143,7 +160,6 @@ function PatientHomeScreen({ onNavigate, Icon, doctorGender = "MALE", patientId 
           <div className="visit-pass__main">
             <p className="visit-pass__label">Lịch khám sắp tới</p>
             <h2 className="visit-pass__title">Bạn chưa có lịch khám nào</h2>
-            <p className="visit-pass__note">Đặt lịch trước để có giờ khám cố định và không phải xếp hàng lâu tại quầy.</p>
           </div>
         ) : queued ? (
           <>

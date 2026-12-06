@@ -33,6 +33,10 @@ function offlineAnswer(text) {
 }
 
 function viewport() {
+  const frame = document.querySelector(".mobile-phone-screen");
+  if (frame && frame.clientWidth > 0 && frame.clientHeight > 0) {
+    return { width: frame.clientWidth, height: frame.clientHeight };
+  }
   return { width: window.innerWidth, height: window.innerHeight };
 }
 
@@ -44,6 +48,10 @@ function clampY(y) {
 function snapX(side) {
   const { width } = viewport();
   return side === "left" ? EDGE_GAP : width - BUBBLE_SIZE - EDGE_GAP;
+}
+
+function defaultPosition() {
+  return { x: snapX("right"), y: clampY(0.62 * viewport().height), side: "right" };
 }
 
 function readSavedPosition() {
@@ -238,6 +246,14 @@ function AssistantBubble({ open, onOpenChange, visible, onVisibleChange }) {
   const [hiding, setHiding] = useState(false);
   const dragRef = useRef(null);
   const suppressClickRef = useRef(false);
+  const prevVisibleRef = useRef(visible);
+
+  useEffect(() => {
+    if (!prevVisibleRef.current && visible) {
+      setPosition(defaultPosition());
+    }
+    prevVisibleRef.current = visible;
+  }, [visible]);
 
   // Số tin chưa đọc: lời chào (tính là 1 tin) + câu trả lời đến khi khung chat đang đóng.
   const assistantCount = chat.messages.filter((item) => item.role === "assistant").length;
@@ -246,11 +262,21 @@ function AssistantBubble({ open, onOpenChange, visible, onVisibleChange }) {
   }
   const unread = open ? 0 : Math.max(0, assistantCount - seenCount);
 
-  // Giữ bong bóng trong màn hình khi xoay máy / bàn phím đổi kích thước.
+  // Giữ bong bóng trong màn hình (hoặc khung điện thoại) khi xoay máy / đổi kích thước.
   useEffect(() => {
     const onResize = () => setPosition((current) => ({ ...current, x: snapX(current.side), y: clampY(current.y) }));
+    onResize();
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    const frame = document.querySelector(".mobile-phone-screen");
+    let observer;
+    if (frame && typeof ResizeObserver === "function") {
+      observer = new ResizeObserver(onResize);
+      observer.observe(frame);
+    }
+    return () => {
+      window.removeEventListener("resize", onResize);
+      observer?.disconnect();
+    };
   }, []);
 
   const dismissCenter = () => {
@@ -284,11 +310,7 @@ function AssistantBubble({ open, onOpenChange, visible, onVisibleChange }) {
     let x = Math.min(Math.max(drag.originX + dx, 0), width - BUBBLE_SIZE);
     let y = Math.min(Math.max(drag.originY + dy, 0), height - BUBBLE_SIZE);
     const target = dismissCenter();
-    const near = Math.hypot(x + BUBBLE_SIZE / 2 - target.x, y + BUBBLE_SIZE / 2 - target.y) < 80;
-    if (near) {
-      x = target.x - BUBBLE_SIZE / 2;
-      y = target.y - BUBBLE_SIZE / 2;
-    }
+    const near = Math.hypot(x + BUBBLE_SIZE / 2 - target.x, y + BUBBLE_SIZE / 2 - target.y) < 59;
     setOverDismiss(near);
     setPosition((current) => ({ ...current, x, y }));
   };
@@ -302,8 +324,14 @@ function AssistantBubble({ open, onOpenChange, visible, onVisibleChange }) {
     if (overDismiss) {
       setOverDismiss(false);
       setHiding(true);
+      try {
+        localStorage.removeItem(POSITION_KEY);
+      } catch {
+        // bỏ qua
+      }
       window.setTimeout(() => {
         setHiding(false);
+        setPosition(defaultPosition());
         onVisibleChange(false);
       }, 220);
       return;
@@ -315,6 +343,12 @@ function AssistantBubble({ open, onOpenChange, visible, onVisibleChange }) {
   };
 
   const closeAndHide = () => {
+    try {
+      localStorage.removeItem(POSITION_KEY);
+    } catch {
+      // bỏ qua
+    }
+    setPosition(defaultPosition());
     onOpenChange(false);
     onVisibleChange(false);
   };
