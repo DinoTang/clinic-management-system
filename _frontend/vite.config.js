@@ -4,8 +4,8 @@ import { defineConfig } from "vite";
 
 const apiProxy = {
   "/api": {
-    // target: "http://localhost:8080",
-    target: "https://musty-dreamboat-carpentry.ngrok-free.dev/",
+    target: "http://localhost:8080",
+    // target: "https://musty-dreamboat-carpentry.ngrok-free.dev/",
     changeOrigin: true,
     secure: true,
     configure: (proxy) => {

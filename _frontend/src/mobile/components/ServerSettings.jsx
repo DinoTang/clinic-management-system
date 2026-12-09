@@ -77,12 +77,14 @@ function ServerSettings({ onSaved }) {
   return (
     <>
       <button
-        className={`server-chip${currentUrl ? "" : " server-chip-warning"}`}
+        aria-label={currentUrl ? "Cấu hình địa chỉ máy chủ" : "Chưa cấu hình máy chủ"}
+        className={`server-chip${currentUrl ? " server-chip-icon" : " server-chip-warning"}`}
         onClick={openSheet}
+        title={currentUrl ? "Cấu hình địa chỉ máy chủ" : "Chưa cấu hình máy chủ"}
         type="button"
       >
-        <ServerIcon />
-        <span>{currentUrl ? displayHost(currentUrl) : "Chưa cấu hình máy chủ"}</span>
+        <ServerIcon size={currentUrl ? 17 : 18} />
+        {!currentUrl && <span>Chưa cấu hình máy chủ</span>}
       </button>
 
       {open && (
