@@ -117,7 +117,7 @@ function PatientHomeScreen({ onNavigate, Icon, doctorGender = "MALE", patientId 
     };
   }, [patientId]);
 
-  // Lịch khám đầu tiên đã có (từ cache hoặc máy chủ) → gỡ màn chờ Gobi.
+  // Lịch khám đầu tiên đã có (từ cache hoặc máy chủ) → gỡ màn chờ MediGo.
   useEffect(() => {
     if (!loading) hideAppSplash();
   }, [loading]);

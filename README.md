@@ -317,10 +317,10 @@ Trong Android Studio, chọn **Build > Build App Bundle(s) / APK(s) > Build APK(
      & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r _frontend\android\app\build\outputs\apk\debug\app-debug.apk
      ```
 2. Trên laptop, chạy `ipconfig` rồi xem dòng **IPv4 Address** của card Wi-Fi, ví dụ `192.168.1.10`.
-3. Mở MediGo. Ở ô **Địa chỉ máy chủ**, nhập `192.168.1.10:8080`, bấm **Kiểm tra kết nối**, rồi bấm **Lưu**.
+3. Mở MediGo. Chạm 10 lần vào góc trên bên trái màn hình đăng nhập để mở **Địa chỉ máy chủ**, rồi nhập `192.168.1.10:8080`, bấm **Kiểm tra kết nối**, rồi bấm **Lưu**.
 4. Đăng ký hoặc đăng nhập rồi đặt lịch. Lịch hẹn mới sẽ hiện ngay trên desktop của lễ tân.
 
-Khi IP laptop thay đổi, ở màn hình đăng nhập bấm nút địa chỉ máy chủ ở góc trên bên phải rồi nhập IP mới. **Không cần build lại APK.**
+Khi IP laptop thay đổi, chạm 10 lần vào góc trên bên trái màn hình đăng nhập rồi nhập IP mới. **Không cần build lại APK.**
 
 ### 8.4. Mở cổng 8080 trên Windows Firewall
 

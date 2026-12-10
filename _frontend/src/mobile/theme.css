@@ -634,11 +634,11 @@
   height: auto;
   aspect-ratio: 1713 / 352;
   object-fit: contain;
-  margin: 8px auto 40px;
+  margin: 0 auto 48px;
 }
 
 .is-registering .auth-wordmark {
-  margin-bottom: 22px;
+  margin: 8px auto 22px;
 }
 
 html.is-electron-desktop .auth-page {

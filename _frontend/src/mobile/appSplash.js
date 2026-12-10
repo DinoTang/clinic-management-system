@@ -1,4 +1,4 @@
-// Điều khiển màn chờ Gobi (#app-splash trong index.html).
+// Điều khiển màn chờ MediGo (#app-splash trong index.html).
 // - hideAppSplash(): gỡ màn chờ khi giao diện bệnh nhân đã sẵn sàng (gọi nhiều lần cũng không sao).
 // - showAppSplash(): bật lại màn chờ, ví dụ ngay sau khi đăng nhập, rồi trang chủ tự gỡ khi tải xong.
 // Phần tử được giữ lại trong DOM (chỉ ẩn đi) để có thể bật lại.

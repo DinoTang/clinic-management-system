@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   getServerUrl,
   normalizeServerUrl,
@@ -7,43 +7,24 @@ import {
 } from "../../config/serverConfig";
 import "./ServerSettings.css";
 
-/**
- * Ô "Địa chỉ máy chủ" trong app Android: nhập IP laptop đang chạy backend,
- * bấm "Kiểm tra kết nối" rồi "Lưu". Chỉ hiển thị khi chạy trong app native.
- */
-function ServerIcon({ size = 18 }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="3" y="4" width="18" height="7" rx="2" />
-      <rect x="3" y="13" width="18" height="7" rx="2" />
-      <path d="M7 7.5h.01M7 16.5h.01" />
-    </svg>
-  );
-}
+const TAPS_TO_OPEN = 10;
 
 function displayHost(url) {
   return url.replace(/^https?:\/\//, "");
 }
 
 function ServerSettings({ onSaved }) {
-  const [currentUrl, setCurrentUrl] = useState(getServerUrl);
-  const [open, setOpen] = useState(() => !getServerUrl());
-  const [draft, setDraft] = useState(() => displayHost(getServerUrl()));
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState("");
   const [status, setStatus] = useState(null); // { type: "ok" | "error" | "info", text }
   const [testing, setTesting] = useState(false);
+  const cornerTaps = useRef(0);
 
-  const openSheet = () => {
-    setDraft(displayHost(currentUrl));
+  const handleCornerTap = () => {
+    cornerTaps.current += 1;
+    if (cornerTaps.current < TAPS_TO_OPEN) return;
+    cornerTaps.current = 0;
+    setDraft(displayHost(getServerUrl()));
     setStatus(null);
     setOpen(true);
   };
@@ -61,15 +42,13 @@ function ServerSettings({ onSaved }) {
     return result.ok;
   };
 
-  const save = async () => {
+  const save = () => {
     const normalized = normalizeServerUrl(draft);
     if (!normalized) {
       setStatus({ type: "error", text: "Địa chỉ không hợp lệ. Ví dụ: 192.168.1.10:8080" });
       return;
     }
     const saved = setServerUrl(normalized);
-    setCurrentUrl(saved);
-    setDraft(displayHost(saved));
     setOpen(false);
     onSaved?.(saved);
   };
@@ -77,18 +56,14 @@ function ServerSettings({ onSaved }) {
   return (
     <>
       <button
-        aria-label={currentUrl ? "Cấu hình địa chỉ máy chủ" : "Chưa cấu hình máy chủ"}
-        className={`server-chip${currentUrl ? " server-chip-icon" : " server-chip-warning"}`}
-        onClick={openSheet}
-        title={currentUrl ? "Cấu hình địa chỉ máy chủ" : "Chưa cấu hình máy chủ"}
+        aria-label="Chạm 10 lần để mở cài đặt địa chỉ máy chủ"
+        className="server-settings-corner"
+        onClick={handleCornerTap}
         type="button"
-      >
-        <ServerIcon size={currentUrl ? 17 : 18} />
-        {!currentUrl && <span>Chưa cấu hình máy chủ</span>}
-      </button>
+      />
 
       {open && (
-        <div className="server-sheet-backdrop" onClick={() => currentUrl && setOpen(false)}>
+        <div className="server-sheet-backdrop" onClick={() => setOpen(false)}>
           <section
             aria-labelledby="server-sheet-title"
             aria-modal="true"
@@ -145,15 +120,13 @@ function ServerSettings({ onSaved }) {
               </button>
             </div>
 
-            {currentUrl && (
-              <button
-                className="server-sheet-close"
-                onClick={() => setOpen(false)}
-                type="button"
-              >
-                Đóng
-              </button>
-            )}
+            <button
+              className="server-sheet-close"
+              onClick={() => setOpen(false)}
+              type="button"
+            >
+              Đóng
+            </button>
           </section>
         </div>
       )}

@@ -134,7 +134,7 @@ function AuthPage({ onLoginSuccess }) {
   const ensureServerConfigured = () => {
     if (hasServerUrl()) return true;
     setLoginCredentialsInvalid(false);
-    setMessage("Hãy nhập Địa chỉ máy chủ (nút ở góc trên) trước khi tiếp tục.");
+    setMessage("Chạm 10 lần vào góc trên bên trái màn hình đăng nhập để nhập địa chỉ máy chủ.");
     return false;
   };
 
@@ -347,7 +347,7 @@ function AuthPage({ onLoginSuccess }) {
 
   const authContent = (
     <div className="auth-content">
-      {nativeApp && <ServerSettings onSaved={() => setMessage("")} />}
+      {nativeApp && !isRegistering && <ServerSettings onSaved={() => setMessage("")} />}
 
       {isRegistering && (
         <button
