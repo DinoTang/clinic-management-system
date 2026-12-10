@@ -11,6 +11,10 @@ export default function Step4AppointmentTicket({
 }) {
   if (!bookingSuccessResult) return null;
 
+  const doctorName = bookingSuccessResult.doctorName
+    ?.trim()
+    .replace(/^(?:bs(?:\.\s*|\s+)|bác sĩ\s+)/i, "");
+
   return (
     <div style={{ textAlign: "center" }}>
       <div
@@ -55,15 +59,13 @@ export default function Step4AppointmentTicket({
 
         <div className="ticket-row">
           <span className="ticket-label">Bệnh nhân:</span>
-          <span className="ticket-value">
-            {bookingData.patientName} ({bookingSuccessResult.patientId})
-          </span>
+          <span className="ticket-value">{bookingData.patientName}</span>
         </div>
 
         <div className="ticket-row">
-          <span className="ticket-label">Bác sĩ phụ trách:</span>
+          <span className="ticket-label">Bác sĩ:</span>
           <span className="ticket-value">
-            {bookingSuccessResult.doctorId}
+            {doctorName ? `Bs. ${doctorName}` : "—"}
           </span>
         </div>
 

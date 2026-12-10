@@ -168,11 +168,18 @@ export function usePatientBooking(patientProfile = null) {
     axios
       .post(APPOINTMENT_API, appointmentPayload)
       .then((res) => {
-        setBookingSuccessResult(res.data);
+        const matchedDoc = doctors.find((d) => String(d.id) === String(doctorId));
+        const doctorName =
+          matchedDoc?.user?.fullName ||
+          matchedDoc?.fullName ||
+          matchedDoc?.name ||
+          res.data?.doctorName ||
+          "";
+
+        setBookingSuccessResult({ ...res.data, doctorName });
         setStep(4); // Sang bước hoàn tất
         setLoading(false);
 
-        const matchedDoc = doctors.find((d) => String(d.id) === String(doctorId));
         const matchedSpec = specialties.find(
           (s) => String(s.id) === String(bookingData.specialtyId),
         );
@@ -187,11 +194,7 @@ export function usePatientBooking(patientProfile = null) {
               toEmail: patientProfile?.email || "",
               patientName:
                 bookingData.patientName || patientProfile?.fullName || "Bệnh nhân",
-              doctorName:
-                matchedDoc?.user?.fullName ||
-                matchedDoc?.fullName ||
-                matchedDoc?.name ||
-                "Bác sĩ",
+              doctorName: doctorName || "Bác sĩ",
               specialtyName:
                 matchedSpec?.specialtyName || matchedSpec?.name || "",
               roomDisplay,
