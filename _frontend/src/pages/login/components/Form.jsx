@@ -132,7 +132,7 @@ function Form() {
 						autoFocus
 						value={username}
 						onChange={(event) => setUsername(event.target.value)}
-						placeholder="Ví dụ: letan01"
+						placeholder="Nhập tên đăng nhập"
 					/>
 				</div>
 				{error?.username && <p className="login-field__error">{error.username}</p>}

@@ -208,7 +208,12 @@ export function useBilling() {
       return;
     }
 
-    const returnUrl = `${window.location.origin}/staff/billing`;
+    const isElectron =
+      typeof navigator !== "undefined" && navigator.userAgent.includes("Electron");
+    const returnUrl =
+      isElectron || window.location.protocol === "file:"
+        ? "http://localhost:8080/api/billing/vnpay/return"
+        : `${window.location.origin}/staff/billing`;
     const params = new URLSearchParams({
       invoiceId: selectedInvoice.id,
       returnUrl,

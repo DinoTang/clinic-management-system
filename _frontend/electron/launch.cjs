@@ -1,4 +1,4 @@
-const { app: electronApp, BrowserWindow } = require("electron");
+const { app: electronApp, BrowserWindow, shell } = require("electron");
 const { dialog } = require("electron");
 const fs = require("node:fs");
 const http = require("node:http");
@@ -203,6 +203,12 @@ async function launchClinicApp({ mode, app = electronApp }) {
     }
 
     allowCameraForLocalApp(window);
+    window.webContents.setWindowOpenHandler(({ url }) => {
+      if (/^https?:\/\//i.test(url)) {
+        shell.openExternal(url);
+      }
+      return { action: "deny" };
+    });
     window.on("page-title-updated", (event) => event.preventDefault());
     window.loadURL(appUrl.toString());
   };

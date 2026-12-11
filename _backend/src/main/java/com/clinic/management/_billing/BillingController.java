@@ -150,11 +150,25 @@ public class BillingController {
     }
 
     /**
-     * Xác minh kết quả trả về từ VNPAY Sandbox (JSON cho trình duyệt máy tính).
+     * Xác minh kết quả trả về từ VNPAY Sandbox:
+     * trả HTML khi trình duyệt mở trực tiếp (Accept: text/html), trả JSON cho axios/fetch.
      */
     @GetMapping({"/billing/vnpay/return", "/vnpay/return"})
-    public ResponseEntity<Map<String, Object>> verifyVNPayReturn(@RequestParam Map<String, String> allParams) {
+    public ResponseEntity<?> verifyVNPayReturn(
+            @RequestParam Map<String, String> allParams,
+            @RequestHeader(value = "Accept", required = false) String acceptHeader
+    ) {
         Map<String, Object> result = settleVNPayReturn(allParams);
+        boolean wantsHtml = acceptHeader != null && acceptHeader.contains(MediaType.TEXT_HTML_VALUE);
+        if (wantsHtml) {
+            boolean success = Boolean.TRUE.equals(result.get("success"));
+            String note = success
+                    ? "Thanh toán thành công — Bạn có thể đóng tab này."
+                    : "Vui lòng kiểm tra lại giao dịch hoặc thử thanh toán lại trên quầy thu ngân.";
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType("text/html;charset=UTF-8"))
+                    .body(buildVNPayReturnHtml(result, note));
+        }
         if (Boolean.FALSE.equals(result.get("validSignature"))) {
             return ResponseEntity.badRequest().body(result);
         }
@@ -168,6 +182,14 @@ public class BillingController {
     public ResponseEntity<String> verifyVNPayMobileReturn(@RequestParam Map<String, String> allParams) {
         Map<String, Object> result = settleVNPayReturn(allParams);
         boolean success = Boolean.TRUE.equals(result.get("success"));
+        String subNote = success
+                ? "Hệ thống thu ngân trên máy tính đã tự động xác nhận và chuyển trạng thái hóa đơn."
+                : "Vui lòng kiểm tra lại giao dịch hoặc thử quét lại mã trên quầy thu ngân.";
+        return ResponseEntity.ok(buildVNPayReturnHtml(result, subNote));
+    }
+
+    private String buildVNPayReturnHtml(Map<String, Object> result, String subNote) {
+        boolean success = Boolean.TRUE.equals(result.get("success"));
         String invoiceId = HtmlUtils.htmlEscape(String.valueOf(result.getOrDefault("invoiceId", "")));
         String message = HtmlUtils.htmlEscape(String.valueOf(result.getOrDefault("message", "")));
         String txnNo = HtmlUtils.htmlEscape(String.valueOf(result.getOrDefault("transactionNo", "")));
@@ -176,9 +198,6 @@ public class BillingController {
         String accent = success ? "#16a34a" : "#dc2626";
         String badgeBg = success ? "#dcfce7" : "#fee2e2";
         String title = success ? "Thanh Toán Thành Công!" : "Thanh Toán Chưa Hoàn Tất";
-        String subNote = success
-                ? "Hệ thống thu ngân trên máy tính đã tự động xác nhận và chuyển trạng thái hóa đơn."
-                : "Vui lòng kiểm tra lại giao dịch hoặc thử quét lại mã trên quầy thu ngân.";
 
         String html = """
                 <!DOCTYPE html>
@@ -228,9 +247,7 @@ public class BillingController {
                 subNote
         );
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType("text/html;charset=UTF-8"))
-                .body(html);
+        return html;
     }
 
     private Map<String, Object> settleVNPayReturn(Map<String, String> allParams) {
